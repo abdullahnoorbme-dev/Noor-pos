@@ -12,17 +12,27 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Get repository files
+      - name: Download repository
         uses: actions/checkout@v4
 
       - name: Extract NOOR POS Build Kit
         shell: pwsh
         run: |
           $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
+
           if (!(Test-Path $zip)) {
             throw "Build Kit ZIP not found in repository root."
           }
+
           Expand-Archive -Path $zip -DestinationPath "buildkit" -Force
+
+          if (!(Test-Path "buildkit/NOOR_POS/desktop_runner.py")) {
+            throw "NOOR POS application files were not found."
+          }
+
+          if (!(Test-Path "buildkit/NOOR_POS_Setup.iss")) {
+            throw "Installer configuration was not found."
+          }
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -37,40 +47,60 @@ jobs:
 
       - name: Build NOOR POS application
         shell: pwsh
+        working-directory: buildkit/NOOR_POS
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed `
             --name NOOR_POS_Server `
-            --paths buildkit/NOOR_POS `
-            --add-data "buildkit/NOOR_POS/templates;templates" `
-            --add-data "buildkit/NOOR_POS/static;static" `
-            --add-data "buildkit/NOOR_POS/manual;manual" `
-            --add-data "buildkit/NOOR_POS/reference_data;reference_data" `
+            --workpath build `
+            --distpath dist `
+            --add-data "templates;templates" `
+            --add-data "static;static" `
+            --add-data "manual;manual" `
+            --add-data "reference_data;reference_data" `
             --collect-all flask `
             --collect-all waitress `
             --collect-all PIL `
             --collect-all fitz `
             --collect-all docx `
             --collect-all reportlab `
+            --collect-all pytesseract `
             --hidden-import drug_library `
             --hidden-import medicine_catalogue `
-            buildkit/NOOR_POS/desktop_runner.py
+            desktop_runner.py
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller build failed."
+          }
+
+          if (!(Test-Path "dist/NOOR_POS_Server/NOOR_POS_Server.exe")) {
+            throw "Application EXE was not created."
+          }
 
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup --yes --no-progress
+        run: |
+          choco install innosetup --yes --no-progress
 
       - name: Create Windows installer
         shell: pwsh
+        working-directory: buildkit/NOOR_POS
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" buildkit/NOOR_POS_Setup.iss
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+
+          & $iscc /O"output" "..\NOOR_POS_Setup.iss"
+
           if ($LASTEXITCODE -ne 0) {
-            throw "Installer build failed."
+            throw "Inno Setup installer creation failed."
           }
 
-      - name: Upload Setup.exe
+          if (!(Test-Path "output/NOOR_POS_Setup.exe")) {
+            throw "Setup.exe was not generated."
+          }
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: NOOR_POS_Windows_Installer
-          path: output/NOOR_POS_Setup.exe
+          path: buildkit/NOOR_POS/output/NOOR_POS_Setup.exe
           if-no-files-found: error
-
+          
