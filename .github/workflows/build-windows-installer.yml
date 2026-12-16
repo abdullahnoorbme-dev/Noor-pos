@@ -21,17 +21,13 @@ jobs:
           $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
 
           if (!(Test-Path $zip)) {
-            throw "Build Kit ZIP not found in repository root."
+            throw "Build Kit ZIP not found."
           }
 
           Expand-Archive -Path $zip -DestinationPath "buildkit" -Force
 
-          if (!(Test-Path "buildkit/NOOR_POS/desktop_runner.py")) {
-            throw "NOOR POS application files were not found."
-          }
-
           if (!(Test-Path "buildkit/NOOR_POS_Setup.iss")) {
-            throw "Installer configuration was not found."
+            throw "Installer script not found."
           }
 
       - name: Set up Python
@@ -51,8 +47,8 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed `
             --name NOOR_POS_Server `
-            --workpath build `
-            --distpath dist `
+            --workpath ..\pyinstaller-build `
+            --distpath ..\dist `
             --add-data "templates;templates" `
             --add-data "static;static" `
             --add-data "manual;manual" `
@@ -69,10 +65,10 @@ jobs:
             desktop_runner.py
 
           if ($LASTEXITCODE -ne 0) {
-            throw "PyInstaller build failed."
+            throw "PyInstaller failed."
           }
 
-          if (!(Test-Path "dist/NOOR_POS_Server/NOOR_POS_Server.exe")) {
+          if (!(Test-Path "..\dist\NOOR_POS_Server\NOOR_POS_Server.exe")) {
             throw "Application EXE was not created."
           }
 
@@ -83,24 +79,21 @@ jobs:
 
       - name: Create Windows installer
         shell: pwsh
-        working-directory: buildkit/NOOR_POS
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-
-          & $iscc /O"output" "..\NOOR_POS_Setup.iss"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "buildkit/NOOR_POS_Setup.iss"
 
           if ($LASTEXITCODE -ne 0) {
-            throw "Inno Setup installer creation failed."
+            throw "Inno Setup failed."
           }
 
-          if (!(Test-Path "output/NOOR_POS_Setup.exe")) {
-            throw "Setup.exe was not generated."
+          if (!(Test-Path "buildkit/output/NOOR_POS_Setup.exe")) {
+            throw "Setup EXE was not generated."
           }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: NOOR_POS_Windows_Installer
-          path: buildkit/NOOR_POS/output/NOOR_POS_Setup.exe
+          path: buildkit/output/NOOR_POS_Setup.exe
           if-no-files-found: error
           
