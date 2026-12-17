@@ -17,11 +17,23 @@ jobs:
       - name: Extract Build Kit
         shell: pwsh
         run: |
+                - name: Extract Build Kit
+        shell: pwsh
+        run: |
           $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
           if (!(Test-Path $zip)) { throw "Build Kit ZIP not found: $zip" }
-          Expand-Archive -LiteralPath $zip -DestinationPath buildkit -Force
-          if (!(Test-Path "buildkit/NOOR_POS/desktop_runner.py")) { throw "desktop_runner.py is missing from the Build Kit." }
-          if (!(Test-Path "buildkit/NOOR_POS_Setup.iss")) { throw "NOOR_POS_Setup.iss is missing from the Build Kit." }
+          if ((Get-Item $zip).Length -lt 100000) { throw "Build Kit ZIP is too small." }
+
+          New-Item -ItemType Directory -Path buildkit -Force | Out-Null
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zipPath = (Resolve-Path $zip).Path
+          $destination = Join-Path $PWD "buildkit"
+
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $destination, $true)
+
+          if (!(Test-Path "buildkit/NOOR_POS/desktop_runner.py")) { throw "desktop_runner.py is missing." }
+          if (!(Test-Path "buildkit/NOOR_POS_Setup.iss")) { throw "NOOR_POS_Setup.iss is missing." }
 
       - name: Set up Python
         uses: actions/setup-python@v5
