@@ -1,41 +1,18 @@
-       
-name: Build NOOR POS Windows Installer
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: windows-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Extract Build Kit
-        shell: pwsh
-        run: |
-          $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
-          if (!(Test-Path $zip)) {
-            throw "Build Kit ZIP not found."
-          }
-          Expand-Archive $zip -DestinationPath buildkit -Force
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
+- name: Install dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r buildkit/NOOR_POS/requirements.txt pyinstaller
 
-      - name: Build application
+      - name: Download Microsoft WebView2 Evergreen Bootstrapper
+        shell: pwsh
+        run: |
+          $uri = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+          $out = "buildkit/WebView2Bootstrapper.exe"
+          Invoke-WebRequest -Uri $uri -OutFile $out -MaximumRedirection 10
+          if (!(Test-Path $out) -or (Get-Item $out).Length -lt 100000) { throw "WebView2 bootstrapper download failed or is incomplete." }
+
+      - name: Build desktop application
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed `
@@ -54,38 +31,31 @@ jobs:
             --collect-all docx `
             --collect-all reportlab `
             --collect-all pytesseract `
+            --collect-all webview `
+            --collect-all clr_loader `
+            --collect-all pythonnet `
+            --hidden-import clr `
+            --hidden-import webview.platforms.edgechromium `
+            --copy-metadata pywebview `
             --hidden-import drug_library `
             --hidden-import medicine_catalogue `
             buildkit/NOOR_POS/desktop_runner.py
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "PyInstaller failed."
-          }
-
-          Write-Host "Checking compiled application:"
-          Get-ChildItem buildkit/dist/NOOR_POS_Server -Recurse
-
-          if (!(Test-Path "buildkit/dist/NOOR_POS_Server/NOOR_POS_Server.exe")) {
-            throw "Compiled EXE is missing."
-          }
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
+          if (!(Test-Path "buildkit/dist/NOOR_POS_Server/NOOR_POS_Server.exe")) { throw "Compiled desktop EXE is missing." }
+          if (!(Test-Path "buildkit/dist/NOOR_POS_Server/_internal")) { Write-Host "Checking PyInstaller output layout..." }
+          Get-ChildItem "buildkit/dist/NOOR_POS_Server" | Select-Object Name, Length
 
       - name: Install Inno Setup
         shell: pwsh
-        run: |
-          choco install innosetup --yes --no-progress
+        run: choco install innosetup --yes --no-progress
 
-      - name: Create installer
+      - name: Create Windows installer
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "buildkit/NOOR_POS_Setup.iss"
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "Installer compilation failed."
-          }
-
-          if (!(Test-Path "buildkit/output/NOOR_POS_Setup.exe")) {
-            throw "Setup.exe is missing."
-          }
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          if (!(Test-Path "buildkit/output/NOOR_POS_Setup.exe")) { throw "NOOR_POS_Setup.exe was not created." }
+          Get-Item "buildkit/output/NOOR_POS_Setup.exe" | Select-Object FullName, Length
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
@@ -93,4 +63,4 @@ jobs:
           name: NOOR_POS_Windows_Installer
           path: buildkit/output/NOOR_POS_Setup.exe
           if-no-files-found: error
-   
+          retention-days: 30
