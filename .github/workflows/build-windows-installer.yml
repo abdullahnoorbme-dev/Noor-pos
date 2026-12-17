@@ -1,4 +1,4 @@
-
+       
 name: Build NOOR POS Windows Installer
 
 on:
@@ -12,23 +12,17 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Download repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract NOOR POS Build Kit
+      - name: Extract Build Kit
         shell: pwsh
         run: |
           $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
-
           if (!(Test-Path $zip)) {
             throw "Build Kit ZIP not found."
           }
-
-          Expand-Archive -Path $zip -DestinationPath "buildkit" -Force
-
-          if (!(Test-Path "buildkit/NOOR_POS_Setup.iss")) {
-            throw "Installer script not found."
-          }
+          Expand-Archive $zip -DestinationPath buildkit -Force
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -41,18 +35,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r buildkit/NOOR_POS/requirements.txt pyinstaller
 
-      - name: Build NOOR POS application
+      - name: Build application
         shell: pwsh
-        working-directory: buildkit/NOOR_POS
         run: |
           pyinstaller --noconfirm --clean --onedir --windowed `
             --name NOOR_POS_Server `
-            --workpath ..\pyinstaller-build `
-            --distpath ..\dist `
-            --add-data "templates;templates" `
-            --add-data "static;static" `
-            --add-data "manual;manual" `
-            --add-data "reference_data;reference_data" `
+            --distpath buildkit/dist `
+            --workpath buildkit/build `
+            --paths buildkit/NOOR_POS `
+            --add-data "buildkit/NOOR_POS/templates;templates" `
+            --add-data "buildkit/NOOR_POS/static;static" `
+            --add-data "buildkit/NOOR_POS/manual;manual" `
+            --add-data "buildkit/NOOR_POS/reference_data;reference_data" `
             --collect-all flask `
             --collect-all waitress `
             --collect-all PIL `
@@ -62,14 +56,17 @@ jobs:
             --collect-all pytesseract `
             --hidden-import drug_library `
             --hidden-import medicine_catalogue `
-            desktop_runner.py
+            buildkit/NOOR_POS/desktop_runner.py
 
           if ($LASTEXITCODE -ne 0) {
             throw "PyInstaller failed."
           }
 
-          if (!(Test-Path "..\dist\NOOR_POS_Server\NOOR_POS_Server.exe")) {
-            throw "Application EXE was not created."
+          Write-Host "Checking compiled application:"
+          Get-ChildItem buildkit/dist/NOOR_POS_Server -Recurse
+
+          if (!(Test-Path "buildkit/dist/NOOR_POS_Server/NOOR_POS_Server.exe")) {
+            throw "Compiled EXE is missing."
           }
 
       - name: Install Inno Setup
@@ -77,23 +74,23 @@ jobs:
         run: |
           choco install innosetup --yes --no-progress
 
-      - name: Create Windows installer
+      - name: Create installer
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "buildkit/NOOR_POS_Setup.iss"
 
           if ($LASTEXITCODE -ne 0) {
-            throw "Inno Setup failed."
+            throw "Installer compilation failed."
           }
 
           if (!(Test-Path "buildkit/output/NOOR_POS_Setup.exe")) {
-            throw "Setup EXE was not generated."
+            throw "Setup.exe is missing."
           }
 
-      - name: Upload Windows installer
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: NOOR_POS_Windows_Installer
           path: buildkit/output/NOOR_POS_Setup.exe
           if-no-files-found: error
-          
+   
