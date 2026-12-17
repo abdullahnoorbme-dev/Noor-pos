@@ -17,9 +17,6 @@ jobs:
       - name: Extract Build Kit
         shell: pwsh
         run: |
-                - name: Extract Build Kit
-        shell: pwsh
-        run: |
           $zip = "NOOR_POS_WINDOWS_EXE_BUILD_KIT.zip"
           if (!(Test-Path $zip)) { throw "Build Kit ZIP not found: $zip" }
           if ((Get-Item $zip).Length -lt 100000) { throw "Build Kit ZIP is too small." }
