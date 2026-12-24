@@ -1,6 +1,7 @@
 package com.noor.pos;
 
 import android.app.AlertDialog;
+import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.webkit.WebSettings;
@@ -8,9 +9,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 
-import androidx.appcompat.app.AppCompatActivity;
-
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private static final String PREFS = "noor_pos";
     private static final String URL_KEY = "server_url";
     private WebView webView;
