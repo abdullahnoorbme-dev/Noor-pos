@@ -50,3 +50,7 @@ tasks.register("copyNoorServerAssets", Copy) {
 tasks.named("preBuild").configure {
     dependsOn("copyNoorServerAssets")
 }
+
+dependencies {
+    implementation "androidx.core:core:1.15.0"
+}

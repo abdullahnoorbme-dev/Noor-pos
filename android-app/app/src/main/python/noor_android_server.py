@@ -2,13 +2,16 @@ import os
 import secrets
 import sys
 import threading
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
 
 _server = None
 _server_thread = None
 _server_lock = threading.Lock()
 
 
-def start(app_files_dir):
+def start(app_files_dir, listen_host="127.0.0.1"):
     global _server, _server_thread
     with _server_lock:
         if _server_thread and _server_thread.is_alive():
@@ -33,13 +36,30 @@ def start(app_files_dir):
 
         noor_app.auto_backup(force=False)
         noor_app.start_backup_scheduler()
-        _server = create_server(noor_app.app, host="127.0.0.1", port=5001, threads=6)
+        _server = create_server(noor_app.app, host=listen_host, port=5001, threads=6)
         _server_thread = threading.Thread(
             target=_server.run,
             name="noor-pos-local-server",
             daemon=True,
         )
         _server_thread.start()
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if not _server_thread.is_alive():
+                _server.close()
+                _server = None
+                _server_thread = None
+                raise RuntimeError("The local NOOR POS server stopped during startup.")
+            try:
+                with urlopen("http://127.0.0.1:5001/internal/health", timeout=1) as response:
+                    if response.status == 204:
+                        return
+            except (TimeoutError, URLError, OSError):
+                time.sleep(0.2)
+        _server.close()
+        _server = None
+        _server_thread = None
+        raise RuntimeError("NOOR POS server did not become ready. Close any other app using port 5001 and try again.")
 
 
 def stop():

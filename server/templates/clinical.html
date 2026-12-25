@@ -51,13 +51,13 @@
   if(textBtn) textBtn.addEventListener('click',function(){
     const phone=normalizedPhone();
     if(!phone){alert('This patient has no phone number. Add a WhatsApp number in Edit details first.');return;}
+    if(window.NoorAndroid){NoorAndroid.shareWhatsAppText(phone,profileText);return;}
     // Use the native WhatsApp protocol first; deliberately do not route through WhatsApp Web.
     window.location.href='whatsapp://send?phone='+phone+'&text='+encodeURIComponent(profileText);
   });
   if(imageBtn) imageBtn.addEventListener('click',async function(){
     const phone=normalizedPhone();
     if(!phone){alert('This patient has no phone number. Add a WhatsApp number in Edit details first.');return;}
-    if(!navigator.clipboard || !window.ClipboardItem){alert('Image clipboard is not supported in this browser. Open NOOR POS on localhost in an updated Edge or Chrome browser.');return;}
     const canvas=document.createElement('canvas');
     const W=1100, M=78, contentW=W-M*2, line=44;
     const allergyRows=[{% for a in allergies if a.status in ['confirmed','unverified'] %}[{{ a.substance|tojson }},{{ (a.reaction or '—')|tojson }},{{ (a.severity or '—')|tojson }},{{ a.status|replace('_',' ')|title|tojson }}],{% endfor %}];
@@ -100,6 +100,14 @@
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob){alert('Could not create the profile image.');return;}
     try{
+      if(window.NoorAndroid){
+        const reader=new FileReader();
+        reader.onload=()=>NoorAndroid.shareImage(reader.result,'NOOR POS patient profile for '+phone);
+        reader.onerror=()=>alert('Could not prepare the profile image for sharing.');
+        reader.readAsDataURL(blob);
+        return;
+      }
+      if(!navigator.clipboard || !window.ClipboardItem){alert('Image clipboard is not supported in this browser.');return;}
       await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
       // Use the installed WhatsApp desktop/mobile handler, not WhatsApp Web or the system share sheet.
       window.location.href='whatsapp://send?phone='+phone;

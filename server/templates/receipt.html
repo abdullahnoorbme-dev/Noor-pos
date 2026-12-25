@@ -26,17 +26,26 @@ window.addEventListener('load',function(){var u=new URL(location.href);u.searchP
    const vals={shop_name:{{ cfg.shop_name|tojson }},invoice_no:{{ s.inv_no|tojson }},customer:{{ (customer_name or s.pname or 'Walk-in')|tojson }},date:{{ s.ts|tojson }},items:itemLines,subtotal:{{ s.subtotal|tojson }},discount:{{ s.discount|tojson }},tax:{{ s.tax|tojson }},currency:{{ cfg.currency|tojson }},total:{{ s.total|tojson }},paid:{{ s.paid|tojson }},balance:{{ (s.total-s.paid)|tojson }}};
    const message=template.replace(/\\n/g,'\n').replace(/\{(shop_name|invoice_no|customer|date|items|subtotal|discount|tax|currency|total|paid|balance)\}/g,(_,k)=>String(vals[k]??''));
    const target='https://wa.me/'+number+(mode==='text'?'?text='+encodeURIComponent(message):'');
-   // Open synchronously from the click so the browser does not block WhatsApp.
-   const chat=window.open(target,'_blank');
-   if(mode==='text') return;
+   if(mode==='text'){
+     if(window.NoorAndroid){NoorAndroid.shareWhatsAppText(number,message);return;}
+     window.open(target,'_blank');return;
+   }
+   if(!window.NoorAndroid) window.open(target,'_blank');
    button.disabled=true;button.textContent='Copying bill picture…';
    try{
-     if(!navigator.clipboard || typeof ClipboardItem==='undefined') throw new Error('Image clipboard is not supported by this browser. Use Microsoft Edge on this computer and allow clipboard access. No picture was downloaded.');
      const response=await fetch('{{ url_for("sale_bill_picture", sid=s.id) }}',{credentials:'same-origin'});
      if(!response.ok) throw new Error('Could not create bill picture.');
      const blob=await response.blob();
+     if(window.NoorAndroid){
+       const reader=new FileReader();
+       reader.onload=()=>NoorAndroid.shareImage(reader.result,message+'\n'+number);
+       reader.onerror=()=>alert('Could not prepare the bill picture for sharing.');
+       reader.readAsDataURL(blob);
+       return;
+     }
+     if(!navigator.clipboard || typeof ClipboardItem==='undefined') throw new Error('Image clipboard is not supported by this browser. No picture was downloaded.');
      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
-     alert('Bill picture copied to clipboard. WhatsApp chat opened for '+number+'. Click the message box and press Ctrl+V to paste the picture, then Send. No file was downloaded.');
+     alert('Bill picture copied to clipboard. Paste it into the WhatsApp chat, then send it.');
    }catch(e){alert(e.message||'Could not copy bill picture. No file was downloaded.');}
    finally{button.disabled=false;button.textContent='Prepare WhatsApp share';}
  });
