@@ -32,8 +32,8 @@ import re
 
 import drug_library
 import medicine_catalogue
-import gzip
 import threading
+from reference_files import open_reference_text, resolve_reference
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -948,9 +948,9 @@ def drap_data():
         with _DRAP_LOCK:
             if _DRAP["data"] is None:
                 fp = os.path.join(BASE, "reference_data", "drap_registry.json.gz")
-                if not os.path.exists(fp):
+                if not resolve_reference(fp):
                     raise ApiError("The DRAP reference list is missing from this installation (reference_data/drap_registry.json.gz).")
-                with gzip.open(fp, "rt", encoding="utf-8") as fh:
+                with open_reference_text(fp) as fh:
                     d = json.load(fh)
                 d["rows"].sort(key=lambda r: r[0].lower())
                 d["blobs"] = [("%s %s %s" % (r[0], d["generics"][r[1]], d["makers"][r[3]])).lower() for r in d["rows"]]

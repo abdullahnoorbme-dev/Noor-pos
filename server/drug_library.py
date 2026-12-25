@@ -14,8 +14,9 @@ reference or pharmacist judgement. "No interaction shown" never means "safe". Ph
 Clinical > Screening Rules (second-person approval) and should verify against a current reference.
 """
 import re
-import os, json, gzip
+import os, json
 from functools import lru_cache
+from reference_files import open_reference_text
 
 LIBRARY_VERSION = "1.0"
 LIBRARY_SOURCE = "NOOR reference library v%s (compiled from standard references; verify)" % LIBRARY_VERSION
@@ -764,7 +765,7 @@ _DDINTER_PATH = os.path.join(os.path.dirname(__file__), "reference_data", "ddint
 _DDINTER = {"pairs": {}, "drugs": [], "raw_rows": 0}
 _DDINTER_NORM = {}
 try:
-    with gzip.open(_DDINTER_PATH, "rt", encoding="utf-8") as _f:
+    with open_reference_text(_DDINTER_PATH) as _f:
         _DDINTER = json.load(_f)
     _DDI_PAIR_ROWS = _DDINTER.get("pairs", [])
     _DDINTER["pairs"] = {}
