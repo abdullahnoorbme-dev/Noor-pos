@@ -12,13 +12,15 @@ The Windows app keeps its database and backups in its application data folder. U
 
 ## Android
 
-The Android APK is a native installable client and needs no Python installation on the phone. To share the same records, the Windows PC must be running NOOR POS and the phone must be on the same trusted Wi-Fi:
+The Android APK is a standalone app: it includes the NOOR POS application and
+runtime, and does not need a Windows PC, Python, or internet after installation.
+On first launch, create the Admin account. Android stores its own separate
+business database; it does not automatically sync with a Windows installation.
+Use **Tools → Backup** to protect records. Uninstalling the Android app removes
+its local data.
 
-1. In NOOR POS on Windows, open **Tools → Mobile Access** and note the PC's address. If Windows Firewall prompts the first time, allow access on private networks.
-2. Install `NOOR_POS_Android.apk` from Releases.
-3. Open it and enter the PC address with port `5001`, for example `http://192.168.1.20:5001`.
-
-The Android app is a client, not a second database server. The Windows computer must remain on while Android is in use, so both devices see the same business data. Do not expose the server directly to the public internet.
+Direct Windows printer drivers and Tesseract-based scanned-document OCR are
+platform-dependent and not included in the Android build.
 
 ## Building
 

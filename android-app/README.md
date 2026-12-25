@@ -1,31 +1,24 @@
-# NOOR POS Android app
+# NOOR POS for Android
 
-This installable Android app contains its native WebView client and requires no
-Python installation on the phone. It connects to the full NOOR POS server in
-the self-contained Windows installer over the same trusted Wi-Fi/LAN. Business
-records remain on the Windows PC so both devices see the same data.
+The Android APK includes the NOOR POS app source, Python runtime, web server and
+its packages. Install and run it without a Windows PC, Python, or a network
+connection. It creates a separate local database in Android app storage; it
+does not sync with a Windows NOOR POS installation.
 
-## Install
+The first launch opens the Admin account setup screen. Create your pharmacy
+account there. Back up the phone's business data regularly using NOOR POS's
+backup feature. Uninstalling the app removes its local data.
 
-1. Install NOOR POS on Windows using the release's `NOOR_POS_Windows_Setup.exe`.
-2. On the Windows PC, start NOOR POS and open **Tools → Mobile Access** to
-   see its LAN address. Allow NOOR POS through Windows Firewall for private
-   networks if prompted.
-3. Install `app-debug.apk` on the Android phone and allow installation from the
-   browser or file manager when Android asks.
-4. Connect the phone and PC to the same Wi-Fi, open NOOR POS, and enter the
-   address displayed by the Windows LAN address script, including `:5001`.
+## Platform-dependent features
 
-Do not expose the NOOR POS server directly to the public internet.
+The Android app includes the server-side POS, inventory, clinical records,
+reports, and other application modules. Direct Windows printer drivers and
+Tesseract-based scanned-document OCR are not available in the Android build.
+Use Android's supported print/share choices where offered; scanner import can
+still process supported document text when available.
 
 ## Build
 
-The GitHub Actions workflow builds a debug APK whenever the Android project or
-its workflow changes. Download `app-debug.apk` from the workflow run's
-**Artifacts** section.
-
-To build locally, use JDK 17, Android SDK Platform 35, Gradle 8.9, then run:
-
-```sh
-gradle -p android-app assembleDebug
-```
+The Android app is built by `.github/workflows/build-android.yml`. It bundles
+the current `server/` source tree and Python packages into the APK. Download
+the `noor-pos-android` artifact from a successful GitHub Actions run.

@@ -1,0 +1,49 @@
+import os
+import secrets
+import sys
+import threading
+
+_server = None
+_server_thread = None
+_server_lock = threading.Lock()
+
+
+def start(app_files_dir):
+    global _server, _server_thread
+    with _server_lock:
+        if _server_thread and _server_thread.is_alive():
+            return
+
+        app_files_dir = os.path.abspath(app_files_dir)
+        server_dir = os.path.join(app_files_dir, "noor-pos", "server")
+        if not os.path.isfile(os.path.join(server_dir, "app.py")):
+            raise RuntimeError("The bundled NOOR POS application files are missing.")
+
+        data_dir = os.path.join(app_files_dir, "noor-pos-data")
+        os.makedirs(data_dir, exist_ok=True)
+        os.environ["NOOR_DATA"] = data_dir
+        os.environ["NOOR_HOST"] = "127.0.0.1"
+        os.environ["NOOR_PORT"] = "5001"
+        os.environ["NOOR_INSTANCE_TOKEN"] = secrets.token_urlsafe(32)
+        if server_dir not in sys.path:
+            sys.path.insert(0, server_dir)
+
+        import app as noor_app
+        from waitress import create_server
+
+        _server = create_server(noor_app.app, host="127.0.0.1", port=5001, threads=6)
+        _server_thread = threading.Thread(
+            target=_server.run,
+            name="noor-pos-local-server",
+            daemon=True,
+        )
+        _server_thread.start()
+
+
+def stop():
+    global _server, _server_thread
+    with _server_lock:
+        if _server:
+            _server.close()
+        _server = None
+        _server_thread = None

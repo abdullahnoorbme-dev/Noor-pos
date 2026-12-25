@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "android-app/**"
+      - "server/**"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
 
