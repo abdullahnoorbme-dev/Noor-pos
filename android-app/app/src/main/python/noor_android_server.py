@@ -31,6 +31,8 @@ def start(app_files_dir):
         import app as noor_app
         from waitress import create_server
 
+        noor_app.auto_backup(force=False)
+        noor_app.start_backup_scheduler()
         _server = create_server(noor_app.app, host="127.0.0.1", port=5001, threads=6)
         _server_thread = threading.Thread(
             target=_server.run,
@@ -43,7 +45,10 @@ def start(app_files_dir):
 def stop():
     global _server, _server_thread
     with _server_lock:
+        thread = _server_thread
         if _server:
             _server.close()
         _server = None
         _server_thread = None
+    if thread and thread is not threading.current_thread():
+        thread.join(timeout=5)

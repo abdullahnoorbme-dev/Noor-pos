@@ -45,6 +45,18 @@ jobs:
       - name: Build debug APK
         run: gradle -p android-app assembleDebug
 
+      - name: Run standalone app smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            adb install android-app/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.noor.pos/.MainActivity
+            sleep 25
+            adb forward tcp:5011 tcp:5001
+            curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:5011/setup | grep -q "Welcome to Noor POS"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

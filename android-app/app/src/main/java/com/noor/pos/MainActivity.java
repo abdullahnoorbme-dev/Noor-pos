@@ -2,13 +2,16 @@ package com.noor.pos;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.res.AssetManager;
 import android.net.Uri;
+import android.os.Environment;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.DownloadListener;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -95,6 +98,24 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            request.setMimeType(mimeType);
+            request.addRequestHeader("User-Agent", userAgent);
+            request.setNotificationVisibility(
+                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+            );
+            request.setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS,
+                android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+            );
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager != null) {
+                manager.enqueue(request);
+            } else {
+                showStartupError("Android could not start the download manager.");
+            }
+        });
 
         try {
             copyAssetFolder("noor-pos/server", new File(getFilesDir(), "noor-pos/server"));
@@ -115,7 +136,7 @@ public class MainActivity extends Activity {
                     loading.setVisibility(android.view.View.GONE);
                     webView.loadUrl(APP_URL);
                 });
-            } catch (PyException error) {
+            } catch (Exception error) {
                 runOnUiThread(() -> {
                     loading.setVisibility(android.view.View.GONE);
                     showStartupError(error.getMessage());
