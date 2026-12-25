@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medicine Use Instructions · {{ direction.patient_name }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef1f4;color:#17212b;font-family:Arial,"Segoe UI",sans-serif}
+.toolbar{max-width:{{ '58mm' if width=='58' else '80mm' }};margin:12px auto;display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.toolbar button,.toolbar a{border:1px solid #aeb9c4;background:#fff;color:#1d3c54;padding:8px 10px;border-radius:5px;text-decoration:none;font-size:12px;cursor:pointer}
+.slip{width:{{ '54mm' if width=='58' else '76mm' }};margin:12px auto;background:#fff;padding:3mm;box-shadow:0 2px 12px #162b3b18;overflow-wrap:anywhere}
+.center{text-align:center}.shop{font-size:15px;font-weight:800;letter-spacing:.3px}.shop-phone{font-size:10px;color:#485563;margin-top:2px}.rule{border:0;border-top:1px dashed #67727c;margin:8px 0}.kicker{font-size:9px;letter-spacing:.7px;font-weight:800;color:#44576a}.title{font-size:14px;font-weight:800;margin:3px 0 1px}.urdu-title{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",Arial,sans-serif;direction:rtl;text-align:center;font-size:15px;line-height:1.8;margin:0 0 7px}
+.patient{font-size:11px;line-height:1.55}.meta{display:flex;justify-content:space-between;gap:5px;font-size:10px;margin-top:2px}.medicine{font-size:13px;font-weight:800;line-height:1.3;margin:5px 0}.sub{font-size:10px;color:#394b5a}.instruction{border:1px solid #cbd4dd;border-radius:3px;padding:6px;margin:7px 0}.instruction h3{font-size:10px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.35px}.instruction p{font-size:11px;line-height:1.5;margin:0;white-space:pre-wrap}.instruction.urdu{direction:rtl;text-align:right;font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic",Arial,sans-serif}.instruction.urdu h3{font-size:12px;line-height:1.8}.instruction.urdu p{font-size:13px;line-height:1.9}.footer{font-size:9px;text-align:center;line-height:1.5;color:#3d4852;margin-top:8px}.prepared{font-size:9px;color:#697582;margin-top:6px}
+@page{size:{{ width }}mm auto;margin:2mm}
+@media print{body{background:#fff}.toolbar{display:none!important}.slip{width:{{ '54mm' if width=='58' else '76mm' }};margin:0 auto;padding:0;box-shadow:none;break-after:avoid;page-break-after:avoid}.instruction,.patient{break-inside:avoid;page-break-inside:avoid}}
+</style></head>
+<body>
+<div class="toolbar"><a href="/medicine-instructions?patient={{ direction.party_id }}#saved-slips">← Back to Medicine Instructions</a><button onclick="window.print()">Print {{ width }} mm</button></div>
+<main class="slip">
+  <header class="center"><div class="shop">{{ shop_name }}</div>{% if shop_phone %}<div class="shop-phone">{{ shop_phone }}</div>{% endif %}<hr class="rule"><div class="kicker">MEDICINE USE INSTRUCTIONS</div><div class="urdu-title" lang="ur" dir="rtl">دوا استعمال کرنے کا طریقہ</div></header>
+  <section class="patient"><b>Patient:</b> {{ direction.patient_name }}{% if direction.patient_age is not none %} · {{ direction.patient_age }} years{% endif %}<br>{% if direction.patient_phone %}<b>Phone:</b> {{ direction.patient_phone }}<br>{% endif %}<b>Date:</b> {{ direction.created_at[:16] if direction.created_at else '' }}</section>
+  <hr class="rule">
+  <div class="kicker">MEDICINE / دوا</div><div class="medicine">{{ direction.medicine_name }}</div>
+  {% if direction.strength or direction.formulation %}<div class="sub">{{ direction.strength or '' }}{% if direction.strength and direction.formulation %} · {% endif %}{{ direction.formulation or '' }}</div>{% endif %}
+  {% if direction.quantity %}<div class="meta"><b>Quantity supplied</b><span>{{ direction.quantity }}</span></div>{% endif %}
+  <div class="instruction"><h3>How to take · English</h3><p>{{ direction.directions_en }}</p></div>
+  <div class="instruction urdu" lang="ur" dir="rtl"><h3>طریقۂ استعمال · اردو</h3><p>{{ direction.directions_ur }}</p></div>
+  {% if direction.timing_en or direction.timing_ur %}<div class="instruction"><h3>Timing / وقت</h3>{% if direction.timing_en %}<p>{{ direction.timing_en }}</p>{% endif %}{% if direction.timing_ur %}<p class="urdu" lang="ur" dir="rtl" style="font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',Arial,sans-serif;text-align:right;font-size:12px;line-height:1.8">{{ direction.timing_ur }}</p>{% endif %}</div>{% endif %}
+  {% if direction.duration_en or direction.duration_ur %}<div class="instruction"><h3>Duration / مدت</h3>{% if direction.duration_en %}<p>{{ direction.duration_en }}</p>{% endif %}{% if direction.duration_ur %}<p lang="ur" dir="rtl" style="font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',Arial,sans-serif;text-align:right;font-size:12px;line-height:1.8">{{ direction.duration_ur }}</p>{% endif %}</div>{% endif %}
+  {% if direction.precautions_en or direction.precautions_ur %}<div class="instruction"><h3>Precautions / احتیاط</h3>{% if direction.precautions_en %}<p>{{ direction.precautions_en }}</p>{% endif %}{% if direction.precautions_ur %}<p lang="ur" dir="rtl" style="font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',Arial,sans-serif;text-align:right;font-size:12px;line-height:1.8">{{ direction.precautions_ur }}</p>{% endif %}</div>{% endif %}
+  <hr class="rule"><div class="footer">Please follow the verified instructions above. Ask your pharmacist if anything is unclear.<br><span lang="ur" dir="rtl" style="font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq','Noto Naskh Arabic',Arial,sans-serif;font-size:11px">براہِ کرم اوپر درج تصدیق شدہ ہدایات پر عمل کریں۔ کسی بات کی وضاحت کے لیے فارماسسٹ سے پوچھیں۔</span></div>
+  <div class="prepared">Prepared by: {{ direction.created_by_name or 'NOOR POS' }} · Ref #{{ direction.id }}</div>
+</main>
+</body></html>

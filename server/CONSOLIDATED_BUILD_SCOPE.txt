@@ -1,0 +1,25 @@
+NOOR POS — CONSOLIDATED CURRENT BUILD
+
+This ZIP consolidates the latest NOOR POS application files and the feature updates present in the latest Sales WhatsApp opt-in package.
+
+Included in this build (as present in the source package):
+- NOOR POS Windows/local application and setup launcher
+- Sales/POS, receipts, purchases, inventory, reports, dashboard and settings modules present in the application
+- Sales WhatsApp opt-in checkbox: staff can choose whether to open WhatsApp after saving a sale; leaving it unticked does not open WhatsApp
+- Clinical WhatsApp bill sharing
+- Editable receipt customer name and phone fields
+- Medicine instructions with bilingual English/Urdu print layout and direct-print route
+- Offline phrase-based English-to-Urdu suggestions for custom medicine directions (staff must review; this is not a full machine translator)
+- Bundled DRAP reference dataset: 100,432 rows in the packaged registry file
+- Existing clinical interaction screening interface and drug-library code
+
+IMPORTANT SCOPE NOTE:
+This is the consolidated current NOOR POS package, not a verified 1:1 port of every screen/workflow in the original SMILE POS. The original SMILE archive is a separate legacy Windows/.NET application; a complete feature-by-feature migration and runtime validation has not been demonstrated. Do not treat this ZIP as proof that every SMILE feature has been migrated.
+
+WhatsApp messages are opened for staff review; staff must press Send. The application still requires Windows/Python setup described in README_FIRST.txt. This ZIP is not an Android APK.
+
+
+16 DECEMBER 2026 HARDENING ADDITIONS
+- Verified backup download shares the integrity-checked Windows-safe backup path.
+- Purchase Scanner extracts up to 100 PDF pages and adds unmatched OCR candidate lines to the editable review grid. The maximum returned review set is 1,000 lines; documents beyond 100 pages must be split.
+- Live data-folder migration through the Settings UI is not included yet. The live data path is selected at startup via NOOR_DATA; the backup destination remains configurable in Settings.

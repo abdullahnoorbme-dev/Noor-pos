@@ -1,0 +1,2 @@
+FreeSerifBold.ttf is part of GNU FreeFont (https://www.gnu.org/software/freefont/),
+licensed under the GNU GPL version 3 or later, with the font embedding exception.

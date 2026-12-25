@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block body %}
+<div class="page-heading"><div><div class="eyebrow">HARDWARE & OUTPUT</div><h1>Printer Studio</h1><p>Choose the receipt printer and configure direct thermal printing.</p></div><a class="btn alt" href="/settings">Back to Settings</a></div>
+<div class="card" style="max-width:900px"><h2>Receipt design</h2>
+<form method="post" action="/printer/design" enctype="multipart/form-data" id="design"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="settings-grid">
+<div><label>Thermal layout</label><select name="rc_layout">{% for v in choices.rc_layout %}<option {{ 'selected' if printer.rc_layout==v }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Return policy (Urdu or English)</label><textarea name="rc_policy" rows="3" dir="auto" style="width:100%">{{ printer.rc_policy }}</textarea></div>
+<div><label>Theme (browser and direct printing)</label><select name="rc_theme">{% for v in choices.rc_theme %}<option {{ 'selected' if printer.rc_theme==v }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Font (browser printing)</label><select name="rc_font">{% for v in choices.rc_font %}<option {{ 'selected' if printer.rc_font==v }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label>Font size (browser printing)</label><input type="number" name="rc_font_size" min="8" max="18" value="{{ printer.rc_font_size }}"></div>
+<div><label>Thermal font (direct printing)</label><select name="rc_raw_font"><option value="A" {{ 'selected' if printer.rc_raw_font=='A' }}>Normal</option><option value="B" {{ 'selected' if printer.rc_raw_font=='B' }}>Small (saves paper)</option></select></div>
+<div><label>Logo picture (PNG or JPG)</label><input type="file" name="logo" accept="image/png,image/jpeg">{% if has_logo %}<label><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>{% endif %}</div>
+<div><label>Logo size (% of paper width)</label><input type="range" name="rc_logo_size" min="10" max="100" value="{{ printer.rc_logo_size }}"></div>
+</div>
+<div id="preview" class="print-sheet rc paper-thermal"><div class="invoice-head">{% if has_logo %}<img class="rc-logo" alt="Logo" src="/receipt-logo">{% endif %}<h2>{{ cfg.shop_name }}</h2></div><table class="invoice-lines"><tr><th>Item</th><th class="n">Amount</th></tr><tr><td>Sample medicine x 2</td><td class="n">100.00</td></tr></table><table class="invoice-totals"><tr class="grand-total"><td>TOTAL</td><td class="n">100.00</td></tr></table></div>
+<p class="hint">The preview shows browser printing; direct printing uses a simpler version of each theme. Save, then use Print test receipt to check direct printing.</p><button>Save receipt design</button></form>
+<script>
+(function(){var f=document.getElementById('design'),p=document.getElementById('preview'),v=function(n){return f.elements[n].value};
+function draw(){p.className='print-sheet rc paper-thermal theme-'+v('rc_theme').toLowerCase();p.style.fontFamily="'"+v('rc_font')+"',sans-serif";p.style.fontSize=v('rc_font_size')+'px';var i=p.querySelector('img');if(i)i.style.width=v('rc_logo_size')+'%';}
+f.addEventListener('input',draw);draw();})();
+</script></div>
+<div class="card" style="max-width:900px"><h2>Printer connection</h2>
+{% if devices.error %}<p class="flash err">{{ devices.error }}</p>{% endif %}
+<form method="post" action="/printer/save" class="settings-form">
+<input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="settings-grid">
+<div><label>Installed Windows printer</label><select name="printer_name" style="width:100%"><option value="" {{ 'selected' if not printer.printer_name }}>Windows default ({{ devices.default or 'not detected' }})</option>{% for n in devices.printers %}<option value="{{ n }}" {{ 'selected' if printer.printer_name==n }}>{{ n }}</option>{% endfor %}{% if printer.printer_name and printer.printer_name not in devices.printers %}<option selected value="{{ printer.printer_name }}">{{ printer.printer_name }} (saved)</option>{% endif %}</select></div>
+<div><label>Printing mode</label><select name="printer_mode" style="width:100%"><option value="raw" {{ 'selected' if printer.printer_mode=='raw' }}>Direct ESC/POS — no Edge/Windows dialog</option><option value="browser" {{ 'selected' if printer.printer_mode=='browser' }}>Browser / Windows print dialog</option></select></div>
+<div><label>Receipt width</label><select name="printer_dots" style="width:100%">{% for v,label in [('384','58 mm · 384 dots'),('512','64 mm · 512 dots'),('576','80 mm · 576 dots'),('640','80 mm wide · 640 dots'),('832','112 mm · 832 dots')] %}<option value="{{ v }}" {{ 'selected' if printer.printer_dots==v }}>{{ label }}</option>{% endfor %}</select></div>
+<div><label>Paper feed after receipt</label><select name="printer_feed" style="width:100%">{% for v in range(0,6) %}<option value="{{ v }}" {{ 'selected' if printer.printer_feed|int==v }}>{{ v }} line(s)</option>{% endfor %}</select></div>
+<div><label><input type="checkbox" name="printer_cut" value="1" {{ 'checked' if printer.printer_cut=='1' }}> Enable partial paper cutter</label></div>
+<div><label><input type="checkbox" name="printer_drawer" value="1" {{ 'checked' if printer.printer_drawer=='1' }}> Open cash drawer on cash sales</label></div>
+</div><p><button type="submit">Save printer settings</button></p></form>
+<hr><h2>Test printer</h2><p class="hint">A short test receipt will be sent to the selected printer. Direct ESC/POS is only for compatible thermal printers. Do not enable cutter unless your printer has one.</p>
+<form method="post" action="/printer/test"><input type="hidden" name="_csrf" value="{{ csrf }}"><button type="submit">Print test receipt</button></form>
+<hr><h2>How it works</h2><ul><li>NOOR POS runs on the Windows PC connected to the printer.</li><li>Direct mode sends the receipt to the Windows print spooler as a RAW ESC/POS job; it does not open Edge or a print dialog.</li><li>Other devices on the same network can trigger printing through the host PC's printer.</li><li>For a standard office printer, select Browser / Windows print dialog instead.</li></ul>
+</div>{% endblock %}

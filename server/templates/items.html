@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}<h2>Items</h2>
+<form class="row card" method="get"><div><label>Search name / code / barcode / generic</label><input name="q" value="{{ q }}" autofocus></div><button>Search</button>
+{% if has('items.edit') %}<a class="btn alt" href="/items/new">+ New item</a> <a class="btn" href="/items/drap">Add DRAP registered medicines (~100,000)</a> <a class="btn alt" href="/items/catalogue">Generic starter catalogue</a> <a class="btn alt" href="/items/import">Import CSV</a>{% endif %}</form>
+<p class="hint">{{ total }} item(s) shown{% if stats.noprice %} · <a href="/items?noprice=1">{{ stats.noprice }} active item(s) have no sale price</a> (they cannot be sold until priced){% endif %}{% if noprice %} · <a href="/items">show all</a>{% endif %}</p>
+<table><tr><th>Code</th><th>Name</th><th>Generic</th><th>Maker</th><th class="n">Unit Price</th><th class="n">Pack Size</th>{% if has('reports.profit') %}<th class="n">Cost</th>{% endif %}<th class="n">Stock</th><th>Flags</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.generic }}</td><td>{{ r.manufacturer }}</td><td class="n">{{ r.price|m }}</td><td class="n">{{ r.pack_size or 1 }} {{ r.unit or 'pcs' }}</td>
+{% if has('reports.profit') %}<td class="n">{{ r.cost|m }}</td>{% endif %}
+<td class="n">{{ '%g'|format(r.stock) }}{% if r.reorder and r.stock<=r.reorder %} <span class="tag amb">low</span>{% endif %}</td>
+<td>{% if r.price<=0 %}<span class="tag amb">no price</span> {% endif %}{% if r.controlled %}<span class="tag red">controlled</span> {% endif %}{% if r.rx %}<span class="tag">Rx</span>{% endif %}</td>
+<td>{% if has('items.edit') %}<a href="/items/{{ r.id }}/edit">Edit</a>{% endif %}</td></tr>{% endfor %}</table>
+{% if pages>1 %}<p class="inline-actions">Page {{ page }} of {{ pages }} {% if page>1 %}<a class="btn small alt" href="?q={{ q|urlencode }}&noprice={{ 1 if noprice else 0 }}&page={{ page-1 }}">« Previous</a>{% endif %}{% if page<pages %}<a class="btn small alt" href="?q={{ q|urlencode }}&noprice={{ 1 if noprice else 0 }}&page={{ page+1 }}">Next »</a>{% endif %}</p>{% endif %}{% endblock %}

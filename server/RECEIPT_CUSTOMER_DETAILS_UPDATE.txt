@@ -1,0 +1,9 @@
+NOOR POS – Receipt customer details update
+
+The sale receipt preview now includes editable Customer name and Phone no. fields.
+The values appear on the printed receipt and are passed through to direct ESC/POS printing.
+If the name is left blank, the saved customer name (or Walk-in) is used. If phone is blank,
+no customer phone line is printed. This is a per-receipt override and does not change the
+customer master record. Existing customer names are prefilled where available.
+
+Open a sale invoice, enter the name and phone in the receipt toolbar, then print.

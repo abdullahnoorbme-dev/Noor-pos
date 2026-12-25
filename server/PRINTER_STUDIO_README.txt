@@ -1,0 +1,3 @@
+NOOR POS PRINTER STUDIO
+
+Open Tools > Printer Studio. Select the installed Windows thermal printer, choose Direct ESC/POS mode, choose the matching paper width, save, then print one test receipt. Direct mode bypasses Edge and the Windows print dialog using the Windows RAW print spooler. It requires an ESC/POS-compatible thermal printer and must run on the Windows PC connected to that printer. Disable cutter unless the printer has a cutter. Other devices on the LAN can request printing, but the printer must be connected/installed on the NOOR POS host PC. For ordinary office printers use Browser / Windows print dialog. Back up the data folder before updating; do not replace it.

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Drug Interactions · NOOR POS{% endblock %}
+{% block body %}
+<div class="clinical-hero">
+  <div class="clinical-hero-copy"><div class="clinical-eyebrow">NOOR POS · CLINICAL REFERENCE</div><h1>Drug Interaction Checker</h1><p>Type medicines (generic or brand, one per line or comma-separated) to see interactions, their effects and what to do. {{ stats.drugs }} searchable ingredients · {{ stats.pairs }} reference pairs (including {{ stats.ddinter_pairs }} DDInter pairs).</p></div>
+  <div class="clinical-hero-actions"><a class="clinical-hero-button" href="/clinical">Clinical Centre</a><a class="clinical-hero-button" href="/clinical/interactions?coverage=1">Check my stock coverage</a></div>
+</div>
+<div class="clinical-warning"><b>Reference only:</b> compiled from NOOR reference rules plus the user-supplied DDInter 2.0 dataset; it is not exhaustive. “No interaction shown” never means safe - it only means none is recorded here. Always confirm against a current reference (BNF, Stockley’s, product label) and use pharmacist judgement. {% if not library_on %}<b>Library screening at the till is currently OFF</b> (Settings).{% endif %}</div>
+<section class="panel clinical-section-card">
+<form method="get" action="/clinical/interactions">
+{% if patient %}<input type="hidden" name="patient" value="{{ patient.id }}"><p class="hint">Patient: <b>{{ patient.name }}</b> - current medicines were loaded. Add more to test a new medicine against them.</p>{% endif %}
+<label>Medicines to check<textarea name="drugs" rows="4" list="drugnames" placeholder="e.g.&#10;warfarin&#10;Brufen&#10;metronidazole">{{ raw }}</textarea></label>
+<datalist id="drugnames">{% for s in suggestions %}<option value="{{ s }}">{% endfor %}</datalist>
+<div class="inline-actions"><button class="btn">Check interactions</button><a class="btn secondary" href="/clinical/interactions{{ '?patient=%s'%patient.id if patient }}">Clear</a></div>
+</form>
+</section>
+
+{% if names %}
+<section class="panel clinical-section-card">
+<h3>Recognised medicines</h3>
+<p>{% for n,g_ in resolved %}<span class="status verified" title="{{ n }}">{{ n }} → {{ g_|join(' + ') }}</span> {% endfor %}</p>
+{% if unknown %}<p class="hint"><b>Not recognised (not checked):</b> {{ unknown|join(', ') }}. Try the generic name or DDInter ingredient name.</p>{% endif %}
+</section>
+{% if single %}
+<section class="panel clinical-section-card"><h3>All recorded interactions of {{ single.name|title }}</h3>
+<p class="hint">Class: {{ single.classes|join(', ') or '—' }}. Add a second medicine above to test a specific pair.</p>
+{% if single.rows %}<div class="table-wrap"><table><tr><th>Severity</th><th>Interacts with</th><th>Effect</th><th>What to do</th></tr>
+{% for r in single.rows %}<tr><td><span class="sev sev-{{ r.severity }}">{{ sev_name[r.severity] }}</span></td><td>{{ r.partners|join(', ') }}</td><td>{{ r.effect }}</td><td>{{ r.management }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="hint">No interactions recorded for this ingredient in the library.</p>{% endif %}</section>
+{% else %}
+<section class="panel clinical-section-card"><h3>Interactions found ({{ found|length }})</h3>
+{% if found %}<div class="table-wrap"><table><tr><th>Severity</th><th>Pair</th><th>Effect</th><th>What to do</th></tr>
+{% for e in found %}<tr><td><span class="sev sev-{{ e.severity }}">{{ sev_name[e.severity] }}</span></td><td><b>{{ e.drug_a|title }}</b> + <b>{{ e.drug_b|title }}</b><br><small>{{ e.group }}</small></td><td>{{ e.effect }}</td><td>{{ e.management }}</td></tr>{% endfor %}</table></div>
+{% elif gens|length>1 %}<p class="hint">No recorded interaction between these medicines in the library. This is not a safety clearance.</p>
+{% else %}<p class="hint">Enter at least two medicines to check a combination.</p>{% endif %}</section>
+{% endif %}
+{% endif %}
+
+{% if coverage %}
+<section class="panel clinical-section-card"><h3>Stock coverage</h3>
+<p>{{ coverage.total }} active items · <b>{{ coverage.no_generic_n }}</b> have no generic name · <b>{{ coverage.unrecognised_n }}</b> are not recognised by the library (will not be screened at the till). Fill in the <b>Generic</b> field on items for reliable screening.</p>
+{% if coverage.unrecognised %}<details><summary>Items not recognised (first {{ coverage.unrecognised|length }})</summary><ul>{% for i in coverage.unrecognised %}<li><a href="/items/{{ i.id }}/edit">{{ i.name }}</a>{% if i.generic %} <small>({{ i.generic }})</small>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+</section>{% endif %}
+
+<section class="panel clinical-section-card"><h3>Drug index ({{ stats.drugs }} searchable ingredients)</h3>
+<p class="hint">Ingredient names from the NOOR reference and DDInter 2.0 are searchable. Brand names are matched when the item Generic field contains a recognised ingredient; keep it filled for reliable screening.</p>
+{% for cat, lst in index.items() %}<details><summary><b>{{ cat }}</b> ({{ lst|length }})</summary><p>{% for d in lst %}<a class="status received" style="text-decoration:none;margin:2px;display:inline-block" href="/clinical/interactions?drugs={{ d|urlencode }}{{ '&patient=%s'%patient.id if patient }}">{{ d }}</a> {% endfor %}</p></details>{% endfor %}
+</section>
+{% endblock %}

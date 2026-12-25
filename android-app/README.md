@@ -1,14 +1,16 @@
 # NOOR POS Android app
 
-This Android app connects to a NOOR POS server running on a Windows PC on the
-same trusted Wi-Fi/LAN. It is a client for the full NOOR POS system; business
-data remains in the Windows installation.
+This installable Android app contains its native WebView client and requires no
+Python installation on the phone. It connects to the full NOOR POS server in
+the self-contained Windows installer over the same trusted Wi-Fi/LAN. Business
+records remain on the Windows PC so both devices see the same data.
 
 ## Install
 
-1. Install NOOR POS on Windows using the release's `NOOR_POS_Windows_Setup.zip`.
-2. On the Windows PC, start NOOR POS and run `SHOW_NOOR_POS_LAN_ADDRESS.bat`.
-   If other devices cannot connect, run `ALLOW_NOOR_POS_LAN.bat` as Administrator.
+1. Install NOOR POS on Windows using the release's `NOOR_POS_Windows_Setup.exe`.
+2. On the Windows PC, start NOOR POS and open **Tools → Mobile Access** to
+   see its LAN address. Allow NOOR POS through Windows Firewall for private
+   networks if prompted.
 3. Install `app-debug.apk` on the Android phone and allow installation from the
    browser or file manager when Android asks.
 4. Connect the phone and PC to the same Wi-Fi, open NOOR POS, and enter the

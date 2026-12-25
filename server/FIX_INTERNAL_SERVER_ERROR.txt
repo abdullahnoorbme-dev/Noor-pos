@@ -1,0 +1,13 @@
+FIX: /sale/<id> INTERNAL SERVER ERROR
+
+The supplied traceback showed sale_view calling setting("print_copies", "1")
+while setting() accepted only one argument. The setting helper now accepts an
+optional fallback value. Existing saved settings still take priority, then
+DEFAULT_SETTINGS, then the caller fallback.
+
+This fixes the reported TypeError on sale receipt/detail pages and the same
+pattern on purchase pages. No database migration or data deletion is required.
+
+Install by extracting this update and replacing the matching application files.
+Keep your existing data folder unchanged. Stop NOOR POS before replacing files,
+then restart it from the desktop shortcut.

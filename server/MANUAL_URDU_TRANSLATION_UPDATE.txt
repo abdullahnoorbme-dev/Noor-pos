@@ -1,0 +1,5 @@
+MANUAL ENGLISH-TO-URDU INSTRUCTION SUGGESTIONS
+
+In Medicine Instructions, staff can type a custom English direction. NOOR POS fills an Urdu suggestion using an offline phrase dictionary; the Urdu field remains editable. Staff must review/correct the Urdu text and confirm both languages against the authorized prescription or verified professional instructions before saving.
+
+This is an offline phrase-based helper, not a general-purpose machine translator. Unrecognised sentences may be only partly translated or remain English. Do not rely on an unreviewed translation for medication directions. Medicine names, strengths, quantities, and numerical doses should be checked carefully.

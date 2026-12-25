@@ -1,0 +1,26 @@
+NOOR POS - STORAGE AND BACKUP FOUNDATION UPDATE
+
+Changes in this source update:
+- Adds a separate configurable backup destination folder in Settings.
+- Adds configurable automatic backup interval: 1, 3, 6, 12, or 24 hours.
+- Adds backup retention setting: 7 to 365 verified backup files.
+- Adds a manual "Create backup now" action for users with backup.manage permission.
+- Uses SQLite's online backup API so a live database can be backed up consistently.
+- Verifies each new backup using PRAGMA integrity_check before publishing it.
+- Writes to a temporary file and atomically renames only after verification.
+- Retention cleanup only targets files named noor-*.db in the configured backup folder.
+- Adds a background scheduler that checks once per minute and creates backups when due.
+- Shows the most recent backup name and timestamp in Settings.
+
+Safety notes:
+- This update changes the BACKUP destination only. It does not move the live database.
+- Keep the original project and a separate copy of your database before installing.
+- A verified database backup is not a substitute for a tested restore procedure. Test restoration on a separate copy before relying on it operationally.
+- Runtime integration tests could not be completed in this build environment because Flask is not installed here. Python syntax compilation and archive integrity checks passed.
+
+
+FOLLOW-UP HARDENING IN THIS PACKAGE
+- The database download endpoint now calls the same verified SQLite online-backup routine as scheduled/manual backups. It no longer creates a separate unverified temporary database file.
+- The backup routine was exercised against an isolated temporary SQLite database: the resulting backup passed PRAGMA integrity_check, retained its test row, and left no temporary file behind.
+- Live database storage location is still selected at server startup through the NOOR_DATA environment variable (default: NOOR_POS\data). The Settings page currently configures the separate backup folder; it does not yet perform a live-data-folder migration. Do not manually move the live database while the server is running.
+- The live app could not be launched in this build environment because Flask and Waitress are not installed and package installation was unavailable. Windows startup, LAN concurrency, restore workflow, and physical printer operation still require testing on the target PC.

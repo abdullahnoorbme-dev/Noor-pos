@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf }}"><title>{% block title %}Noor POS{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><script src="{{ url_for('static', filename='itempicker.js') }}" defer></script><script src="{{ url_for('static', filename='ux.js') }}" defer></script><link rel="stylesheet" href="{{ url_for('static', filename='app-tabs.css') }}"><script src="{{ url_for('static', filename='app-tabs.js') }}" defer></script></head><body>
+{% if user %}
+<header class="app-head noprint"><div class="brand"><span class="brand-mark">N</span><span><b>NOOR POS</b><small>{{ cfg.shop_name }}</small></span></div><div class="head-right"><span class="user-chip">{{ user.username }} · {{ user.role }}</span><a href="/password">Change password</a><a class="logout" href="/logout">Log out</a></div></header>
+<nav class="ribbon-tabs noprint" aria-label="Main sections">
+<a class="ribbon-tab active" href="/">Home</a>
+<a class="ribbon-tab" href="/pos">Transaction</a>
+{% if has('clinical.view') %}<a class="ribbon-tab" href="/clinical">Clinical</a>{% endif %}
+{% if has('clinical.view') %}<a class="ribbon-tab" href="/clinical/patients">Patients</a><a class="ribbon-tab" href="/clinical/interactions">Drug Interactions</a><a class="ribbon-tab" href="/medicine-instructions">Medicine Instructions</a>{% endif %}
+{% if has('pos.sell') %}<a class="ribbon-tab" href="/care/refills">Refills</a><a class="ribbon-tab" href="/care/pickups">Pickup &amp; Delivery</a>{% if has('items.edit') %}<a class="ribbon-tab" href="/care/generics">Fix Generics</a>{% endif %}<a class="ribbon-tab" href="/care/points">Loyalty</a>{% if has('clinical.view') %}<a class="ribbon-tab" href="/care/birthdays">Birthdays</a>{% endif %}{% endif %}{% if has('purchase.view') %}<a class="ribbon-tab" href="/care/reorder">Reorder</a>{% endif %}
+{% if has('pos.sell') %}<a class="ribbon-tab" href="/web-orders">Web Orders</a>{% endif %}<a class="ribbon-tab" href="/reports">Reports</a>
+<a class="ribbon-tab" href="/#dashboard-panels">Dashboards</a>
+<a class="ribbon-tab" href="/manual" target="_blank" rel="noopener">User Manual</a>
+<a class="ribbon-tab" href="/settings">Tools</a>
+</nav>
+<div class="ribbon noprint">
+<div class="ribbon-group"><div class="ribbon-actions">
+{% if has('pos.sell') %}<a class="ribbon-action primary" href="/pos"><span class="action-icon">＋</span><b>New Sale</b></a>{% endif %}
+{% if has('sales.view') %}<a class="ribbon-action" href="/sales"><span class="action-icon">▤</span>Sales List</a>{% if has('reports.view') %}<a class="ribbon-action" href="/sales/analytics"><span class="action-icon">▥</span>Sales Analytics</a>{% endif %}<a class="ribbon-action" href="/negative-stock-sales"><span class="action-icon">−</span>Negative Stock Sales</a>{% endif %}
+{% if has('pos.hold') %}<a class="ribbon-action" href="/held-sales"><span class="action-icon">▣</span>Held Sales</a>{% endif %}
+{% if has('pos.counter.manage') %}<a class="ribbon-action" href="/pos-counters"><span class="action-icon">＄</span>POS Counter</a>{% endif %}
+{% if has('advance.manage') %}<a class="ribbon-action" href="/advance-sales"><span class="action-icon">↗</span>Advance Sales</a>{% endif %}
+{% if has('sales.return') %}<a class="ribbon-action" href="/returns/sale"><span class="action-icon">↶</span>Sale Return</a>{% endif %}
+{% if has('purchase.create') %}<a class="ribbon-action" href="/purchases/new"><span class="action-icon">＋</span>New Purchase</a><a class="ribbon-action primary" href="/purchase-scanner"><span class="action-icon">▧</span>Purchase Scanner</a>{% endif %}
+{% if has('purchase.view') %}<a class="ribbon-action" href="/purchases"><span class="action-icon">▧</span>Purchases</a>{% endif %}
+</div><small>Transactions</small></div>
+<div class="ribbon-group"><div class="ribbon-actions">
+{% if has('items.view') %}<a class="ribbon-action" href="/items"><span class="action-icon">▦</span>Items</a>{% endif %}
+{% if has('items.edit') %}<a class="ribbon-action" href="/item-discounts"><span class="action-icon">％</span>Item Discounts</a>{% endif %}
+{% if has('opening_stock.manage') %}<a class="ribbon-action" href="/opening-stock"><span class="action-icon">＋</span>Opening Stock</a>{% endif %}
+{% if has('parties.view') %}<a class="ribbon-action" href="/parties"><span class="action-icon">♙</span>Parties</a>{% endif %}
+{% if has('stock.view') %}<a class="ribbon-action" href="/stock"><span class="action-icon">▥</span>Stock</a>{% endif %}
+{% if has('warehouse.manage') %}<a class="ribbon-action" href="/warehouses"><span class="action-icon">⌂</span>Warehouses</a><a class="ribbon-action" href="/transfers"><span class="action-icon">⇄</span>Transfers</a>{% endif %}
+</div><small>Master &amp; Inventory</small></div>
+{% if has('clinical.view') %}<div class="ribbon-group clinical-ribbon-group"><div class="ribbon-actions"><a class="ribbon-action primary" href="/clinical"><span class="action-icon">✚</span><b>Clinical Workspace</b></a><a class="ribbon-action" href="/clinical/patients"><span class="action-icon">♙</span>Patients</a><a class="ribbon-action" href="/clinical/interactions"><span class="action-icon">⚠</span>Drug Interactions</a><a class="ribbon-action" href="/clinical/services"><span class="action-icon">▣</span>Clinical Services</a>{% if has('clinical.rules') %}<a class="ribbon-action" href="/clinical/rules"><span class="action-icon">⚕</span>Screening Rules</a>{% endif %}</div><small>Clinical Care</small></div>{% endif %}
+{% if has('clinical.view') %}<div class="ribbon-group medicine-handouts-ribbon"><div class="ribbon-actions"><a class="ribbon-action primary" href="/medicine-instructions"><span class="action-icon">☷</span><b>Medicine Instructions</b></a></div><small>Patient Handouts · English / اردو</small></div>{% endif %}
+<div class="ribbon-group"><div class="ribbon-actions">
+{% if has('reports.view') %}<a class="ribbon-action" href="/reports"><span class="action-icon">▤</span>All Reports</a>{% endif %}
+{% if has('chat.use') %}<a class="ribbon-action" href="/team-chat"><span class="action-icon">✉</span>Team Chat</a>{% endif %}
+{% if has('dashboard.design') %}<a class="ribbon-action" href="/dashboard-designer"><span class="action-icon">⚒</span>Dashboard Designer</a>{% endif %}
+{% if has('jv.sale.manage') %}<a class="ribbon-action" href="/jv-sale"><span class="action-icon">▤</span>JV Sale</a>{% endif %}
+{% if has('cash.view') %}<a class="ribbon-action" href="/cash"><span class="action-icon">＄</span>Cash Book</a>{% endif %}
+{% if has('accounts.manage') %}<a class="ribbon-action" href="/accounts"><span class="action-icon">◎</span>Accounts</a><a class="ribbon-action" href="/journals"><span class="action-icon">≡</span>Journals</a>{% endif %}
+</div><small>Reports &amp; Accounts</small></div>
+<div class="ribbon-group"><div class="ribbon-actions">
+{% if has('users.manage') %}<a class="ribbon-action" href="/users"><span class="action-icon">♙</span>Users</a><a class="ribbon-action" href="/roles"><span class="action-icon">⚿</span>Roles</a>{% endif %}
+{% if has('settings.manage') %}<a class="ribbon-action" href="/settings"><span class="action-icon">⚙</span>Settings</a><a class="ribbon-action" href="/printer"><span class="action-icon">▣</span>Printer Studio</a><a class="ribbon-action" href="/system-check"><span class="action-icon">✓</span>System Check</a>{% endif %}
+<a class="ribbon-action" href="/mobile-access"><span class="action-icon">▣</span>Mobile Access</a>
+{% if has('backup.manage') %}<a class="ribbon-action" href="/backup"><span class="action-icon">⬇</span>Backup</a>{% endif %}
+</div><small>Tools &amp; Security</small></div>
+</div>
+{% endif %}
+<section id="noor-tab-workspace" class="noor-tab-workspace noprint" aria-label="Open work tabs">
+<div class="noor-tabbar" id="noor-tabbar"><button type="button" class="noor-tab-new" id="noor-tab-new">＋ New Tab</button></div>
+<div id="noor-tab-panels" class="noor-tab-panels"></div>
+<div class="noor-tab-hint">Open Noor POS menu links in separate workspace tabs. Switch tabs without losing your current page.</div>
+</section>
+<main class="main-content">
+{% with m = get_flashed_messages(with_categories=true) %}{% for c,t in m %}<div class="flash {{ c }}">{{ t }}</div>{% endfor %}{% endwith %}
+{% block body %}{% endblock %}
+</main>
+</body></html>

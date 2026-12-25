@@ -1,0 +1,19 @@
+NOOR POS — COMPLETE WINDOWS SETUP
+Build date: 13 December 2026
+Package type: Fresh-install application setup plus manual
+Runtime: Flask + SQLite; Python 3.10+ required
+Default desktop/LAN port: 5001
+Database: Not included; created automatically on first run.
+
+Advanced sales + clinical safety upgrade included. See ADVANCED_SALES_CLINICAL_NOTES.txt.
+
+Update: Drug interaction library + separate Clinical patient registry (see ADVANCED_SALES_CLINICAL_NOTES.txt).
+
+Manual update: Version 1.4 (16 December 2026) documents the combined NOOR + DDInter 2.0 interaction reference and live Sale screening. See manual/NOOR_POS_User_Manual.pdf and .docx.
+
+Purchase Scanner update: 16 December 2026. Added a local PDF/image/camera invoice intake page, OCR text extraction endpoint, editable batch-wise purchase review, and posting through the existing purchase transaction only after user confirmation. See manual/NOOR_POS_User_Manual.pdf, manual/NOOR_POS_User_Manual.docx, and manual/PURCHASE_SCANNER_GUIDE.txt. Image/scanned-PDF OCR requires separately installed Windows Tesseract plus optional Python packages listed in requirements.txt. OCR output is not automatically trusted or posted.
+
+Purchase Scanner automatic suggestion update: 16 December 2026. Added catalogue-name matching for recognized invoice lines, draft medicine rows, conservative batch/expiry/quantity/cost suggestions, source-line display for review, Windows OCR setup helper, and updated PDF/DOCX/manual text. OCR suggestions remain unverified and stock posting still requires manual confirmation. Runtime OCR and purchase-posting tests require Windows with Tesseract and a configured NOOR POS database.
+
+
+Upgrade hardening update: 16 December 2026. The /backup download route now uses the verified Windows-safe SQLite backup routine. Purchase Scanner now processes up to 100 PDF pages and exposes unmatched OCR candidate lines as editable manual-review rows; OCR suggestions remain untrusted and require confirmation before posting. See UPGRADE_VALIDATION.txt.

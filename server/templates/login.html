@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}<div class="center card"><h2>{{ cfg.shop_name }}</h2>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<label>Username</label><input name="username" style="width:100%" autofocus required>
+<label>Password</label><input type="password" name="password" style="width:100%" required>
+<p><button>Log in</button></p></form></div>{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}<h2>Ledger: {{ p.name }}</h2>
+<table><tr><th>Date</th><th>Type</th><th>Note</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>
+{% for r,b in rows %}<tr><td>{{ r.date }}</td><td>{{ r.ref_type }}</td><td>{{ r.note }}</td><td class="n">{{ r.debit|m }}</td><td class="n">{{ r.credit|m }}</td><td class="n">{{ b|m }}</td></tr>{% endfor %}
+<tfoot><tr><td colspan="5">Closing balance ({{ 'they owe us' if bal>0 else 'we owe them' if bal<0 else 'settled' }})</td><td class="n">{{ bal|m }}</td></tr></tfoot></table>{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}<h2>Import items from CSV</h2>
+{% if not preview %}
+<div class="card"><p>Use this to load a full brand list (for example a copy of the DRAP registered-product list or a supplier price list). Nothing is saved until you confirm the preview.</p>
+<ul><li>First row must be column headings. Recognised headings (any of): <b>brand_name / name</b>, <b>generic_name / generic / composition</b>, manufacturer / company, pack_size, price / price_pkr / mrp, category / dosage_form, barcode, code.</li>
+<li>Duplicates (same name and manufacturer) are skipped. Maximum 40 MB / 200,000 rows.</li>
+<li>Items are created with <b>stock 0</b> and <b>cost 0</b>. Prescription / controlled flags follow the choice you make below (items flagged this way cannot be sold without a verified linked prescription).</li>
+<li>Pack size is read from text such as “1x10”, “30 tablets”, “120 ml”. Check the preview.</li></ul>
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="step" value="preview">
+<p><input type="file" name="file" accept=".csv,.txt,.tsv" required></p>
+<p><label><input type="checkbox" name="per_pack" value="1" checked> Prices in the file are <b>per pack</b> (convert to price per loose unit = price ÷ units per pack)</label></p>
+<p><label>Prescription flags: <select name="rx_policy">{% for k,v in rx_policies %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label> <small class="hint">Flagged items cannot be sold without a verified linked prescription.</small></p>
+<p><button>Preview import</button> <a class="btn alt" href="/items">Cancel</a></p></form></div>
+{% else %}
+<div class="card"><p><b>{{ preview.new }}</b> new item(s) will be added · {{ preview.dup }} duplicate(s) skipped · {{ preview.bad }} row(s) without a name · {{ preview.recognised }} have a generic the drug-interaction library recognises.</p>
+<p class="hint">Columns used: {% for k,v in preview.colmap.items() %}<b>{{ k }}</b> ← “{{ v }}”; {% endfor %}</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="step" value="commit"><input type="hidden" name="token" value="{{ preview.token }}">
+<button {{ 'disabled' if not preview.new }}>Import {{ preview.new }} item(s)</button> <a class="btn alt" href="/items/import">Start over</a></form></div>
+<h3>Preview (first {{ preview.sample|length }})</h3>
+<table><tr><th>Name</th><th>Generic</th><th>Maker</th><th>Pack text</th><th class="n">Units/pack</th><th>Unit</th><th class="n">Price/unit</th><th>Flags</th></tr>
+{% for r in preview.sample %}<tr><td>{{ r.name }}</td><td>{{ r.generic }}</td><td>{{ r.manufacturer }}</td><td>{{ r.pack_text }}</td><td class="n">{{ '%g'|format(r.pack_size) }}</td><td>{{ r.unit }}</td><td class="n">{{ '%.2f'|format(r.price) }}</td><td>{% if r.controlled %}<span class="tag red">controlled</span> {% endif %}{% if r.rx %}<span class="tag">Rx</span>{% endif %}</td></tr>{% endfor %}</table>
+{% endif %}{% endblock %}

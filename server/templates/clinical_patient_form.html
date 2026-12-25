@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit patient' if p else 'Register patient' }} · NOOR POS{% endblock %}
+{% block body %}
+<div class="clinical-hero">
+  <div class="clinical-hero-copy"><div class="clinical-eyebrow">NOOR POS · PATIENT REGISTRATION</div><h1>{{ 'Edit patient details' if p else 'Register new patient' }}</h1><p>This record belongs to the Clinical section. It does not create a sales customer or any account balance.</p></div>
+  <div class="clinical-hero-actions"><a class="clinical-hero-button" href="/clinical/patients">Back to registry</a></div>
+</div>
+{% if p and p.kind!='patient' %}<div class="clinical-warning">This person is also a <b>sales customer</b>. Changing the name, phone or address here also changes it in Parties.</div>{% endif %}
+<form method="post" class="panel clinical-section-card" autocomplete="off"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<h3>Contact details</h3>
+<div class="form-grid">
+<label>Full name *<input name="name" required maxlength="120" value="{{ p.name if p else '' }}"></label>
+<label>Mobile / phone *<input name="phone" required maxlength="25" inputmode="tel" placeholder="03xx-xxxxxxx" value="{{ p.phone if p else '' }}"></label>
+<label>Alternate phone<input name="alt_phone" maxlength="25" inputmode="tel" value="{{ d.alt_phone if d else '' }}"></label>
+<label>E-mail<input name="email" type="email" maxlength="120" value="{{ d.email if d else '' }}"></label>
+<label>Address<input name="address" maxlength="240" value="{{ p.address if p else '' }}"></label>
+<label>City / area<input name="city" maxlength="80" value="{{ d.city if d else '' }}"></label>
+</div>
+<h3>Personal details</h3>
+<div class="form-grid">
+<label>Gender<select name="gender"><option value="">—</option>{% for g_ in ['female','male','other'] %}<option value="{{ g_ }}" {{ 'selected' if d and d.gender==g_ }}>{{ g_|title }}</option>{% endfor %}</select></label>
+<label>Date of birth<input type="date" name="dob" max="{{ today }}" value="{{ d.dob if d else '' }}"></label>
+<label>Age (years) <small class="hint">if date of birth unknown</small><input type="number" name="age" min="0" max="130" step="0.1" value="{{ prof.age if prof and prof.age is not none and not (d and d.dob) else '' }}"></label>
+<label>CNIC / B-Form no.<input name="cnic" maxlength="15" placeholder="13 digits" value="{{ d.cnic if d else '' }}"></label>
+<label>Blood group<select name="blood_group"><option value="">—</option>{% for b in blood_groups %}<option {{ 'selected' if d and d.blood_group==b }}>{{ b }}</option>{% endfor %}</select></label>
+<label>Occupation<input name="occupation" maxlength="80" value="{{ d.occupation if d else '' }}"></label>
+</div>
+<h3>Guardian / emergency contact</h3>
+<div class="form-grid">
+<label>Name<input name="guardian_name" maxlength="120" value="{{ d.guardian_name if d else '' }}"></label>
+<label>Relation<input name="guardian_relation" maxlength="60" placeholder="e.g. father, spouse" value="{{ d.guardian_relation if d else '' }}"></label>
+<label>Phone<input name="guardian_phone" maxlength="25" inputmode="tel" value="{{ d.guardian_phone if d else '' }}"></label>
+<label>Referred by (doctor / clinic)<input name="referred_by" maxlength="120" value="{{ d.referred_by if d else '' }}"></label>
+</div>
+{% if not p %}
+<h3>Clinical basics</h3>
+<div class="form-grid">
+<label>Weight (kg)<input type="number" name="weight_kg" min="0.2" max="500" step="0.1"></label>
+<label>Known conditions<input name="conditions" maxlength="2000" placeholder="e.g. diabetes, hypertension, asthma"></label>
+<label>Known allergies <small class="hint">separate with commas</small><input name="allergies_text" maxlength="400" placeholder="e.g. penicillin, sulfa, aspirin"></label>
+<label>Allergy status<select name="allergy_status"><option value="not-asked">Not asked yet</option><option value="none-reported">No allergies reported</option><option value="has-allergies">Has allergies (listed above)</option></select></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="pregnant" value="1"> Currently pregnant</label>
+</div>
+<p class="hint">Allergies entered here are saved as <b>unverified</b> until a second authorised user reviews them. Medicines, vitals and prescriptions are added from the patient's record after saving.</p>
+{% endif %}
+<label>Notes<textarea name="registration_note" rows="2" maxlength="1000">{{ d.registration_note if d else '' }}</textarea></label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirm_duplicate" value="1"> Register anyway if the same name and phone already exist (e.g. a family member)</label>
+<div class="inline-actions"><button class="btn">{{ 'Save changes' if p else 'Register patient' }}</button><a class="btn secondary" href="/clinical/patients">Cancel</a></div>
+</form>
+{% if p and p.kind=='patient' and has('clinical.review') %}
+<form method="post" action="/clinical/patients/{{ p.id }}/deactivate" class="noprint" onsubmit="return confirm('Hide this patient from the registry? Clinical history is kept.')"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn danger small">Remove from registry</button></form>
+{% endif %}
+{% endblock %}

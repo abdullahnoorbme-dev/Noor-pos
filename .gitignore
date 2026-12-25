@@ -1,0 +1,7 @@
+desktop/build/
+desktop/dist/
+desktop/node_modules/
+android-app/.gradle/
+android-app/app/build/
+*.pyc
+__pycache__/

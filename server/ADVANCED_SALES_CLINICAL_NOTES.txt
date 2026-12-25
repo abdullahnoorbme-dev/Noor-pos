@@ -1,0 +1,108 @@
+NOOR POS - ADVANCED SALES + CLINICAL UPGRADE
+============================================
+Existing data is safe: all database changes are additive and applied automatically at first start.
+Never delete or overwrite the "data" folder when updating. Back it up first.
+
+SALES
+- Split payment: cash + card + mobile wallet on one invoice; change calculated for the cash part only.
+- Discount control: item / invoice discount limits (Settings). Larger discounts need the role permission "unlimited discount".
+- Price override at the till (permission) - logged; below-cost sales blocked unless permitted.
+- Near-expiry and earliest-batch (FEFO) expiry shown in search and cart; stock-shortage warning per line.
+- Out-of-stock item: "Same-generic alternatives" button lists in-stock products with the same generic name.
+- Customer card at the till: balance, credit limit, advance, recorded allergies, pregnancy flag (clinical users).
+- Sales list: filters (payment, item, status), KPIs, CSV export, profit column (profit permission).
+- Sales Analytics: payments, hourly chart, top items, cashiers, returns/voids, override and price-change counts.
+- Void invoice (permission "void"): reverses stock, customer account, cash and the prescription fill; voided invoices are excluded from dashboard and main reports.
+- Returns: reason required, refund by cash/credit/card/mobile, restock or write-off, return window (late returns need a manager), controlled drugs never restocked.
+- Receipts: payment breakdown, change, DUPLICATE COPY / VOID watermark. F3 hold, F8 payment.
+
+CLINICAL
+- Clinical safety screening at the till (server-enforced) and on each patient's medication list:
+  confirmed/unverified allergies, duplicate ingredient in cart / current medicines / recent sales, expired prescription,
+  refill too early, and your own approved rules.
+- Critical alerts need a pharmacist/manager override with a written reason (audited). Warnings need acknowledgement.
+- IMPORTANT: the built-in drug interaction library (see below) is a compiled reference, NOT an official or exhaustive database.
+  Your own rules (Clinical > Screening Rules, typed or CSV-imported, with a source reference) still need approval by a SECOND user.
+  A missing rule or library entry = no alert. Alerts support, never replace, pharmacist judgement.
+- Pharmacist worklist: prescriptions to fill/verify, refills due (call links), follow-ups, reviews, expiring prescriptions, recent overrides.
+- Prescriptions: validity date, multi-fill tracking (stays open until all refills used), refill schedule auto-updated on dispensing.
+- Patient safety banner, allergy status, dispensing history, vital-sign trend lines (not interpreted), printable medication profile.
+
+NEW PERMISSIONS (Roles page): pos.discount.unlimited, pos.price_override, pos.below_cost, pos.override_alerts, sales.void, clinical.rules.
+Defaults granted once: Manager (all six); Pharmacist (override alerts, rules, price override). Admin has everything.
+Default limits: 10% item and invoice discount for roles without the unlimited permission - change in Settings.
+
+
+DRUG INTERACTION LIBRARY (Clinical > Drug Interactions)  - added in this update
+- Offline reference: ~460 generic ingredients commonly dispensed in Pakistan, ~440 rule lines (class-based) expanding to ~6,900 interacting pairs.
+  Each entry gives severity (contraindicated / major / moderate / minor), the EFFECT of the combination and what to DO.
+- Checker page: type generic or brand names (or open it from a patient's record to load their current medicines). One drug = all its
+  known interactions; several drugs = every interacting pair. Also available as JSON: /api/drug-interactions?names=a,b
+- Till and medication-list screening use the library automatically: contraindicated = CRITICAL (pharmacist override with reason),
+  major = WARNING, moderate = information. Minor entries are shown only in the checker. Switch off: Settings > "Drug-interaction library at the till".
+- Matching is by the item's GENERIC field and name. Open "Check my stock coverage" to list items with no generic or that the library
+  does not recognise, and fill in their Generic field. Items it cannot recognise are NOT screened.
+- Limits: the library does not contain every DRAP-registered brand or every interaction, and does not cover dose-dependent or
+  disease-specific cautions. Verify against a current reference (BNF, Stockley's, product label).
+
+CLINICAL PATIENT REGISTRY (Clinical > Patients)  - separate from sales customers
+- Register patients inside the Clinical section with phone, alternate phone, address, city, gender, date of birth/age, CNIC/B-Form, blood group,
+  e-mail, occupation, guardian/emergency contact, referring doctor, known allergies (saved as unverified), conditions, weight, pregnancy.
+- Each patient gets a number (PT-000001...). Registered patients are kept OUT of Parties, the cash book and quotations, and have no credit account.
+- At the till, registered patients appear under "Clinical patients" in the customer list so dispensing history and safety screening link to them.
+- Existing customers keep working: tick "Also show sales customers" in the registry to open or complete their clinical details.
+- Database change is additive (new table patient_details). Back up the data folder before updating, as always.
+
+FOLLOW-UP IMPROVEMENTS (same update)
+- User manual (manual/NOOR_POS_User_Manual.pdf and .docx) updated to version 1.4: new sections 9.10 Register and manage patients,
+  9.11 Drug Interaction Checker, 9.12 Interaction alerts at the till; navigation, limitations and quick-reference tables corrected.
+- Till screening skips topical products (cream, ointment, gel, lotion, shampoo, eye/ear/nasal, spray ...) and injectable minerals, so a
+  diclofenac gel or zinc ointment does not trigger systemic-interaction alerts. Put "oral" or "tablet" in a name if a gel/drops product is taken by mouth.
+- The broad "two QT-prolonging medicines" alert is now moderate (information); named high-risk medicines (e.g. haloperidol, methadone,
+  sotalol, citalopram) with another QT drug stay major.
+- Patient header in Clinical Workspace now shows patient number, phones, address, gender, age, blood group and guardian, with an Edit details button.
+- Editing a registered patient from Parties now redirects to the Clinical patient form.
+- Library lookups are cached for speed at the till.
+
+STOCK: MEDICINE CATALOGUE AND CSV IMPORT (Items > Add from medicine catalogue / Import CSV)
+- Built-in starter catalogue: 735 common generic presentations (399 generics), e.g. "Paracetamol 500 mg Tablet", with generic name, form,
+  unit, Rx and controlled flags. Add selected, or add everything matching a filter. Existing names are skipped. Items start with price 0
+  and stock 0 (filter: Items > "no price"). It is NOT the DRAP register: no brands, manufacturers, pack sizes or prices.
+- Import CSV: load a full brand list (for example a copy of DRAP's registered-product list or a supplier price list). Headings are
+  auto-detected (brand_name/name, generic_name/generic, manufacturer, pack_size, price/price_pkr/mrp, category, barcode, code). Preview first,
+  duplicates (name + manufacturer) skipped, pack text such as "1x10" read as 10 units, pack prices converted to per-unit prices,
+  Rx/controlled flags set from the generic when the drug library recognises it. Tested with 80,000 rows (preview 1.5 s, import 0.7 s).
+- NOOR POS now refuses to sell an item whose price is 0 ("set its price in Items first").
+- Items list is paged (200 per page) and searchable by manufacturer; maximum upload size is 40 MB for the import only (12 MB elsewhere).
+- Review Rx and controlled flags for your licence; they are a starting point only.
+
+DRAP REGISTERED MEDICINES (Items > Add DRAP registered medicines)  - about 100,000 products
+- reference_data/drap_registry.json.gz holds ~100,400 registered products (21,743 with a DRAP maximum retail price, ~78,700 without),
+  with generic name, form, manufacturer and category. Expired registrations (-EX) are removed; ~3,900 veterinary / non-human products are
+  flagged and hidden by default. Compiled from DRAP's Pharmaceutical Product Price Index and Registered Drugs Index (synced November 2026)
+  via the open GitHub project UnknownEng/sasta-dawa-finder. DRAP calls these lists provisional; they may contain errors or omissions.
+  Rebuild with tools/build_drap_data.py when you obtain newer JSON files.
+- Search, filter (category, form, priced only, not already in stock, include veterinary), Add selected, or Add ALL matching.
+  Loading all ~96,500 non-veterinary products takes about 4 seconds. Duplicates (same name + manufacturer) are skipped.
+- Items are created with stock 0 and cost 0. Priced items get DRAP's MRP converted to a per-loose-unit price (tablets/capsules: price / units per pack).
+  Unpriced items have price 0 and cannot be sold until priced (Items > "no price", or enter the sale price on a purchase line).
+- PRESCRIPTION FLAGS: an item flagged Rx or controlled cannot be sold without a verified linked prescription. All bulk-add screens
+  (DRAP list, generic catalogue, CSV import) now ask how to flag; the default flags only controlled/narcotic drugs. The earlier build of the
+  generic catalogue flagged prescription-only drugs by default - this has been changed.
+- Misspelled generics in DRAP data are corrected to the drug-library spelling where they closely match, so interaction alerts still work.
+- Screens that listed every item in a dropdown (purchase, quotation, purchase order, opening stock, transfer, rate category, JV sale) now use a
+  type-to-search item picker, so they stay fast with 100,000 items.
+
+DRUG LIBRARY CORRECTIONS (same update)
+- Rules that apply only to clarithromycin/erythromycin (simvastatin/lovastatin, ergot drugs, theophylline, midazolam, carbamazepine, calcium-channel
+  blockers) no longer fire for azithromycin/roxithromycin. Salt names such as "Atorvastatin Calcium" or "Esomeprazole Magnesium" are no longer
+  mistaken for calcium/magnesium supplements. Added cefradine, cefdinir, roxithromycin, gemifloxacin, dexlansoprazole, vonoprazan, pheniramine,
+  ketotifen, levosulpiride, ziprasidone, vortioxetine, mirogabalin and common misspellings. Library now covers 471 ingredients.
+
+
+DDINTER 2.0 DATASET UPDATE — 16 DECEMBER 2026
+- The offline reference now also includes the user-supplied DDInter 2.0 CSV dataset. Source archive: 222,383 rows; after consolidating duplicate unordered drug-ID pairs, 160,235 unique pairs remain across 1,939 ingredient names.
+- DDInter severities are Major, Moderate, Minor and Unknown. The dataset CSVs contain no effect narrative or management advice; do not invent these for DDInter-only records. Verify results against a current authoritative reference and pharmacist judgement.
+- The original NOOR curated reference rules remain in place alongside DDInter. The DDInter import supplements rather than replaces those rules.
+- The archive did not contain a licence file. The user states that separate commercial-use permission is held; retain that permission and attribution documentation. Attribution: DDInter 2.0.
+- The reference is not exhaustive. No match is not evidence of safety; brand/generic mapping must be maintained and unknown ingredients may not be screened.

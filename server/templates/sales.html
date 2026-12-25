@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Sales · NOOR POS{% endblock %}{% block body %}
+<div class="page-heading"><div><div class="eyebrow">TRANSACTION / SALES</div><h1>Sales history</h1><p>Search, audit, print, return or void invoices. Voided invoices stay on file but are excluded from totals.</p></div>
+<div class="inline-actions noprint"><a class="btn" href="/sales/analytics">Sales analytics</a><a class="btn secondary" href="/sales?{{ request.query_string.decode() }}{{ '&' if request.query_string else '' }}format=csv">Export CSV</a></div></div>
+<form class="row card noprint" method="get">
+<div><label>From</label><input type="date" name="from" value="{{ frm }}"></div><div><label>To</label><input type="date" name="to" value="{{ to }}"></div>
+<div><label>Invoice no.</label><input name="q" value="{{ q }}"></div>
+<div><label>Item / generic / barcode</label><input name="item" value="{{ item_q }}" placeholder="e.g. paracetamol"></div>
+<div><label>Cashier</label><select name="user_id"><option value="0">All staff</option>{% for u in users %}<option value="{{u.id}}" {{'selected' if selected_user==u.id}}>{{u.username}}</option>{% endfor %}</select></div>
+<div><label>Customer</label><select name="party_id"><option value="0">All customers</option>{% for p in parties %}<option value="{{p.id}}" {{'selected' if selected_party==p.id}}>{{p.name}}</option>{% endfor %}</select></div>
+<div><label>Payment</label><select name="method"><option value="">Any</option>{% for m in ['cash','card','mobile','split'] %}<option value="{{m}}" {{'selected' if pay_method==m}}>{{m|title}}</option>{% endfor %}</select></div>
+<div><label>Status</label><select name="status"><option value="">All</option><option value="paid" {{'selected' if status=='paid'}}>Paid in full</option><option value="due" {{'selected' if status=='due'}}>Balance due</option><option value="voided" {{'selected' if status=='voided'}}>Voided</option></select></div>
+<button>Show</button></form>
+<div class="kpi-strip">
+<div class="kpi"><small>Invoices</small><b>{{ kpi.count }}</b></div><div class="kpi"><small>Net sales</small><b>{{ kpi.total|m }}</b></div>
+<div class="kpi"><small>Average invoice</small><b>{{ kpi.average|m }}</b></div><div class="kpi"><small>Discounts given</small><b>{{ kpi.discount|m }}</b></div>
+<div class="kpi"><small>Tax</small><b>{{ kpi.tax|m }}</b></div><div class="kpi"><small>On credit</small><b>{{ kpi.credit|m }}</b></div>
+{% if kpi.profit is not none %}<div class="kpi"><small>Gross profit (est.)</small><b>{{ kpi.profit|m }}</b></div>{% endif %}
+{% if kpi.voided %}<div class="kpi warn"><small>Voided</small><b>{{ kpi.voided }}</b></div>{% endif %}</div>
+<table><tr><th>Invoice</th><th>Time</th><th>Customer</th><th>By</th><th>Pay</th><th class="n">Lines</th><th class="n">Total</th><th class="n">Paid</th><th class="n">Balance</th>{% if show_profit %}<th class="n">Profit</th>{% endif %}<th></th></tr>
+{% for r in rows %}<tr class="{{ 'voided-row' if r.status=='voided' }}"><td><a href="/sale/{{ r.id }}">{{ r.inv_no }}</a>{% if r.status=='voided' %} <span class="status cancelled">VOID</span>{% endif %}</td><td>{{ r.ts }}</td><td>{{ r.pname or 'Walk-in' }}</td><td>{{ r.uname }}</td><td>{{ r.method }}</td><td class="n">{{ r.nlines }}</td><td class="n">{{ r.total|m }}</td><td class="n">{{ r.paid|m }}</td><td class="n">{% if r.total-r.paid>0.004 and r.status!='voided' %}<b class="noor-due">{{ (r.total-r.paid)|m }}</b>{% else %}—{% endif %}</td>{% if show_profit %}<td class="n">{% if r.status!='voided' %}{{ (r.subtotal-r.discount-r.cost_total)|m }}{% else %}—{% endif %}</td>{% endif %}
+<td class="noprint"><a class="hint" href="/sale/{{ r.id }}?print=1" title="Print">⎙ Print</a>{% if has('sales.return') and r.status!='voided' %} · <a class="hint" href="/returns/sale?inv={{ r.inv_no }}">Return</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="11" class="hint">No invoices match these filters.</td></tr>{% endfor %}
+<tfoot><tr><td colspan="6">Total (excluding voided)</td><td class="n">{{ total|m }}</td><td colspan="{{ 4 if show_profit else 3 }}"></td></tr></tfoot></table>
+{% if rows|length>=500 %}<p class="hint">Showing the latest 500 invoices. Narrow the dates or export CSV for the same filter.</p>{% endif %}
+{% endblock %}

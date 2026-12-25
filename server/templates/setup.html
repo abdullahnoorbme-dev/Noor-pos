@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}<div class="center card"><h2>Welcome to Noor POS</h2>
+<p class="hint">First run: create the Admin account. Everything stays on this computer.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<label>Pharmacy name</label><input name="shop_name" style="width:100%" value="Noor Pharmacy">
+<label>Your full name</label><input name="full_name" style="width:100%">
+<label>Admin username</label><input name="username" style="width:100%" required>
+<label>Password (8+ characters)</label><input type="password" name="password" style="width:100%" required>
+<p><button>Create admin</button></p></form></div>{% endblock %}

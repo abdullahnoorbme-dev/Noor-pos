@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}<h2>{{ 'Edit' if item else 'New' }} item</h2>
+<form method="post" class="card"><input type="hidden" name="_csrf" value="{{ csrf }}"><div class="form2">
+{% if not item %}<div><label>Code (blank = auto)</label><input name="code"></div>{% else %}<div><label>Code</label><input value="{{ item.code }}" disabled></div>{% endif %}
+<div><label>Barcode</label><input name="barcode" value="{{ item.barcode or '' if item }}"></div>
+<div><label>Name *</label><input name="name" required value="{{ item.name if item }}"></div>
+<div><label>Generic / salt</label><input name="generic" value="{{ item.generic or '' if item }}"></div>
+<div><label>Manufacturer</label><input name="manufacturer" value="{{ item.manufacturer or '' if item }}"></div>
+<div><label>Category (tablet, syrup, injection...)</label><input name="category" value="{{ item.category or '' if item }}"></div>
+<div><label>Item Group</label><input name="item_group" value="{{ item.item_group or '' if item }}"></div>
+<div><label>Season</label><input name="season" value="{{ item.season or '' if item }}"></div>
+<div><label>Loose / Base Unit</label><input name="unit" value="{{ item.unit if item else 'pcs' }}"></div>
+<div><label>Units per Pack</label><input name="pack_size" type="number" min="1" step="any" value="{{ item.pack_size if item else 1 }}" required><small>Example: 10 tablets per strip, 100 capsules per bottle, or 1 for single units.</small></div>
+<div><label>Reorder level</label><input name="reorder" type="number" value="{{ item.reorder if item else 0 }}"></div>
+<div><label>Cost price</label><input name="cost" type="number" step="0.01" value="{{ item.cost if item else 0 }}"></div>
+<div><label>Sale price per loose unit</label><input name="price" type="number" step="0.01" value="{{ item.price if item else 0 }}"><small>Full-pack selling value is calculated as unit price × units per pack.</small></div>
+<div><label><input type="checkbox" name="controlled" {{ 'checked' if item and item.controlled }}> Controlled / narcotic (logged in register)</label></div>
+<div><label><input type="checkbox" name="rx" {{ 'checked' if item and item.rx }}> Prescription-only</label></div>
+{% if not item %}<div><label>Opening stock qty</label><input name="open_qty" type="number" step="any"></div>
+<div><label>Opening batch no.</label><input name="open_batch"></div><div><label>Opening expiry</label><input name="open_expiry" type="month"></div>{% endif %}
+</div><p><button>Save</button> <a class="btn alt" href="/items">Cancel</a></p></form>
+{% if item %}<form method="post" action="/items/{{ item.id }}/delete" onsubmit="return confirm('Remove this item from the active list?')"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="red">Remove item</button></form>{% endif %}{% endblock %}

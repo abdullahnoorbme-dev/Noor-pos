@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Web orders · Noor POS{% endblock %}{% block body %}
+<div class="page-heading"><h1>Web orders</h1></div>
+{% if url %}<form method="post" class="care-form" id="sync"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="sync" value="1"><button class="btn">Sync now</button></form>
+<script>setTimeout(()=>document.getElementById('sync').submit(),300000)</script>{% endif %}
+{% if user.role=='Admin' %}<form method="post" class="care-form"><input type="hidden" name="_csrf" value="{{ csrf }}"><input name="url" value="{{ url }}" placeholder="https://your-website" required><input type="password" name="key" placeholder="Website key"><button class="btn" name="save" value="1">Save link</button></form>{% endif %}
+<div style="overflow-x:auto"><table class="care-table"><tr><th>Customer</th><th>Items</th><th>Status</th><th>Action</th></tr>
+{% for o in orders %}<tr><td>{{ o.name }}<br>{{ o.phone }}<br><small>{{ o.address }}</small></td><td>{% for i,q in o.lines %}{{ names.get(i,'Removed item') }} × {{ q }}{% if i in o.get('arrange_items',[]) %} <b style="color:#9a5b22">(Arrange request — out of stock)</b>{% endif %}<br>{% endfor %}</td><td>{{ o.status }}<br><small>{{ o.created }}</small>{% if o.get('arrange_items') %}<br><small style="color:#9a5b22">Arrange: {{ o.get('arrange_items')|length }} out-of-stock item(s)</small>{% endif %}</td>
+<td>{% if o.status=='New' %}<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><button name="till" value="{{ o.rid }}">Open in till</button> <button name="reject" value="{{ o.rid }}">Reject</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">No web orders yet.</td></tr>{% endfor %}</table></div>{% endblock %}

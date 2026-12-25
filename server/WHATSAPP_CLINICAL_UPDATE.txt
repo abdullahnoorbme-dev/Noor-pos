@@ -1,0 +1,9 @@
+NOOR POS - Clinical WhatsApp Bill Sharing
+
+The Clinical Workspace now includes WhatsApp bill sharing in the patient's Dispensing history.
+Choose a patient, confirm/edit the WhatsApp number, then use Share bill beside an invoice.
+WhatsApp opens with the patient's name, bill/invoice number, date and invoice total prefilled.
+For safety and to work without a paid WhatsApp Business API, a staff member must review the
+message and press Send in WhatsApp. This does not automatically send messages in the background.
+
+Pakistan mobile formats such as 03xxxxxxxxx and +923xxxxxxxxx are supported.

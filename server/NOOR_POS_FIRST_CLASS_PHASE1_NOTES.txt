@@ -1,0 +1,27 @@
+NOOR POS — PHASE 1 STABILITY UPGRADE NOTES
+=========================================
+This package is a focused Phase 1 update based on the latest supplied AUTO_SECTION_TABS build.
+It is NOT a full implementation of every item in the First-Class Upgrade Blueprint.
+
+PHASE 1 PRIORITIES
+1. Internal navigation: one global delegated click handler for ribbon, toolbar, and dynamically
+   rendered same-origin section links. Each normal section link opens a new Noor internal tab.
+2. Avoid accumulating stale click listeners every time page content is rebound.
+3. Keep existing app pages, database, clinical functions, and POS workflows intact; this update
+   does not intentionally alter the database schema.
+
+NEXT PHASES (planned, not claimed complete)
+- Transaction/database audit: duplicate sale protection, stock reservation and concurrent-user tests.
+- Inventory: batch/expiry FEFO, traceable stock adjustment, purchase return and reconciliation.
+- POS: keyboard-first workflow, held sales, split payments, refund audit, receipt verification.
+- Clinical: patient medication history, allergy/interactions and dose checks only with validated
+  reference data, documented overrides, pharmacist review.
+- Website: stock availability synchronization, cart/order reservations, prescription review flow.
+- Security/release: role permissions audit, backup restore drills, installer/update rollback,
+  Windows 10/11 and 10-client LAN acceptance tests.
+
+TESTING STATUS
+- ZIP archive integrity checked.
+- JavaScript syntax checked with Node.js.
+- Browser runtime, Windows install, multi-user transactions, clinical safety, and restore process
+  have NOT been fully tested in this environment. Test on a separate copy and back up data first.

@@ -1,0 +1,10 @@
+NOOR POS — SALES WHATSAPP OPT-IN
+
+The Sales Invoice screen now has an optional checkbox:
+“Send WhatsApp receipt to this customer?”
+
+Leave it unticked to save/print the invoice normally without opening WhatsApp.
+If the customer has a WhatsApp number, enter/select the number and tick the option before saving. After the invoice saves successfully, WhatsApp opens with the receipt message prepared for staff review and manual sending.
+
+If the option is ticked but the number is missing or invalid, the invoice is not submitted until a valid Pakistani mobile number is entered or the option is unticked.
+WhatsApp does not send automatically; staff must review and press Send.

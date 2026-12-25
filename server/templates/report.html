@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}<h2>{{ title }}</h2>
+<form class="row card noprint" method="get"><div><label>From</label><input type="date" name="from" value="{{ frm }}"></div><div><label>To</label><input type="date" name="to" value="{{ to }}"></div>
+{% if key=='expiry' %}<div><label>Within days</label><input name="days" value="{{ days }}" style="width:70px"></div>{% endif %}
+<button>Show</button><a class="btn alt" href="?{{ request.query_string.decode() }}{{ '&' if request.query_string }}csv=1">Export CSV</a><a class="btn alt" href="#" onclick="window.print();return false">Print</a></form>
+<table><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr>
+{% for r in rows %}<tr>{% for c in r %}<td class="{{ 'n' if c is number }}">{{ (c|m) if c is float else (c if c is not none else '') }}</td>{% endfor %}</tr>{% endfor %}
+{% if foot %}<tfoot><tr>{% for c in foot %}<td class="{{ 'n' if c is number }}">{{ (c|m) if c is number else c }}</td>{% endfor %}</tr></tfoot>{% endif %}</table>{% endblock %}

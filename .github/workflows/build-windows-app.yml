@@ -1,0 +1,71 @@
+name: Build NOOR POS Windows app
+
+on:
+  push:
+    paths:
+      - "server/**"
+      - "desktop/**"
+      - "packaging/**"
+      - ".github/workflows/build-windows-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install bundled app requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r server/requirements.txt pyinstaller
+
+      - name: Bundle the complete Python server and app data
+        run: |
+          pyinstaller --noconfirm --clean --distpath desktop/build packaging/noor_server.spec
+
+      - name: Verify the bundled server starts without Python
+        run: python packaging/smoke_test_server.py desktop/build/noor_server/noor_server.exe
+
+      - name: Bundle Tesseract OCR
+        run: |
+          choco install tesseract --yes --no-progress
+          $tesseract = Join-Path $env:ProgramFiles "Tesseract-OCR"
+          if (!(Test-Path (Join-Path $tesseract "tesseract.exe"))) {
+            throw "Tesseract installation was not found."
+          }
+          Copy-Item $tesseract desktop/build/noor_server/tesseract -Recurse
+        shell: pwsh
+
+      - name: Install Electron dependencies
+        run: npm ci
+        working-directory: desktop
+
+      - name: Build Windows installer
+        run: npm run dist:windows
+        working-directory: desktop
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-pos-windows-installer
+          path: desktop/dist/*.exe
+          if-no-files-found: error

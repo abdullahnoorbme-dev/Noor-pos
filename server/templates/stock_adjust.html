@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}<h2>Stock adjustment</h2>
+<datalist id="dl">{% for b in batches %}<option value="{{ b.label }}"></option>{% endfor %}</datalist>
+<form method="post" class="card" id="f"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="batch_id" id="bid">
+<label>Warehouse / Store</label><select name="warehouse_id" required>{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select>
+<label>Batch (type item name)</label><input list="dl" id="pick" style="width:520px" required>
+<label>Change (+ add / - remove)</label><input name="change" type="number" step="any" required>
+<label>Reason (damaged, breakage, count correction...)</label><input name="reason" required style="width:420px"><p><button>Save adjustment</button></p></form>
+<script>const B={{ batches|tojson }},M={};B.forEach(b=>M[b.label]=b.id);document.getElementById('f').onsubmit=e=>{const id=M[document.getElementById('pick').value];if(!id){alert('Pick a batch from the list.');e.preventDefault();return}document.getElementById('bid').value=id}</script>{% endblock %}

@@ -1,0 +1,19 @@
+ .noor-tab-workspace{margin:10px 14px 0;background:#fff;border:1px solid #d8e2dd;border-radius:10px;overflow:hidden}
+.noor-tabbar{display:flex;gap:4px;overflow-x:auto;background:#edf3f0;padding:6px 6px 0;min-height:42px}
+.noor-tab{display:flex;align-items:center;gap:12px;max-width:220px;min-width:90px;padding:9px 12px;border:1px solid #d1ddd7;border-bottom:0;border-radius:8px 8px 0 0;background:#e4ece8;color:#28483e;cursor:pointer;font:inherit;white-space:nowrap}
+.noor-tab.active{background:#fff;color:#0d3b34;font-weight:700}.noor-tab-name{overflow:hidden;text-overflow:ellipsis}.noor-tab-close{font-size:18px;color:#61776d}.noor-tab-close:hover{color:#b42318}
+.noor-tab-new{border:1px dashed #9bb5a8;border-radius:7px;background:#fff;color:#11705d;padding:7px 12px;cursor:pointer;white-space:nowrap;margin:0 3px 5px}
+.noor-tab-panels{height:calc(100vh - 260px);min-height:430px;background:#fff}.noor-tab-panel{display:none;width:100%;height:100%}.noor-tab-panel.active{display:block}.noor-tab-panel iframe{width:100%;height:100%;border:0;background:#fff}
+.noor-tab-hint{font-size:11px;color:#61776d;padding:5px 10px;border-top:1px solid #edf2ef}
+@media(max-width:700px){.noor-tab-workspace{margin:7px}.noor-tab-panels{height:calc(100vh - 210px);min-height:350px}.noor-tab{min-width:75px;padding:8px}.noor-tab-hint{display:none}}
+@media print{.noor-tab-workspace{display:none}}
+\nbody.noor-tab-host > .main-content{display:none}\nbody.noor-tabs-fixed .noor-tab-panels{display:none!important}
+body.noor-tabs-fixed .noor-tab-workspace{margin:10px 14px 8px}
+body.noor-tabs-fixed .noor-tab-hint{font-size:11px}
+body.noor-tabs-fixed .main-content{display:block!important}
+body.noor-true-tabs .noor-tab-workspace{margin:10px 14px 8px}
+body.noor-true-tabs .noor-tab-panels{display:none!important}
+body.noor-true-tabs .noor-tab-hint{font-size:11px}
+body.noor-true-tabs .noor-tabbar{overflow-x:auto}
+body.noor-true-tabs .noor-tab.active{background:#fff;color:#0d3b34;font-weight:700}
+body.noor-true-tabs .main-content{display:block!important}

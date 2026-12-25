@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}<h2>Stock by batch</h2><p><a class="btn alt" href="/stock/insights">Inventory health &amp; alerts</a></p>
+<form class="row card" method="get"><div><label>Search item / code / batch</label><input name="q" value="{{ q }}"></div><button>Search</button>
+{% if has('stock.adjust') %}<a class="btn alt" href="/stock/adjust">Adjust stock</a>{% endif %}</form>
+<table><tr><th>Code</th><th>Item</th><th>Batch</th><th>Expiry</th><th class="n">Qty</th>{% if show_cost %}<th class="n">Cost</th>{% endif %}<th>Status</th></tr>
+{% for r in rows %}<tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{% if r.batch_no == 'NEGATIVE-STOCK' %}<strong>Negative stock (unreceived sale)</strong>{% else %}{{ r.batch_no }}{% endif %}</td><td>{{ r.expiry or '' }}</td><td class="n">{{ '%g'|format(r.qty) }}</td>
+{% if show_cost %}<td class="n">{{ r.cost|m }}</td>{% endif %}
+<td>{% if r.qty < 0 %}<span class="tag red">negative</span>{% elif r.expiry and r.expiry < today %}<span class="tag red">expired</span>{% elif r.expiry and r.expiry <= soon %}<span class="tag amb">expires soon</span>{% endif %}</td></tr>{% endfor %}</table>{% endblock %}

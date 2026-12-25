@@ -1,0 +1,31 @@
+NOOR POS — UPGRADE VALIDATION
+Date: 16 December 2026
+
+SOURCE
+- Built from the uploaded NOOR_POS_WINDOWS_BACKUP_LOCK_FIX.zip full project tree.
+- No pharmacy database or live business data was included or modified.
+
+CHANGES IN THIS PACKAGE
+1. /backup download now calls create_verified_backup(), matching the manual and scheduled backup path. It uses SQLite online backup, integrity_check, closed connections before publication, and the Windows-safe rename/cleanup logic.
+2. Purchase Scanner PDF text extraction and scanned-page OCR now process up to 100 pages instead of the previous 20-page text / 10-page OCR limits. A warning is returned when the PDF exceeds the page limit.
+3. Purchase Scanner returns up to 1,000 candidate and suggested rows. Catalogue matches and unmatched OCR lines are both displayed as editable review rows. No stock is posted until the normal purchase confirmation step.
+4. User guide and build notes updated.
+
+CHECKS COMPLETED
+- ZIP source archive was readable and extracted successfully.
+- Python syntax compilation passed for app.py, medicine_catalogue.py, drug_library.py, and tools/build_drap_data.py.
+- Flask route AST audit found 124 route declarations and no duplicate route paths.
+- Purchase Scanner JavaScript passed Node syntax check after substituting the Jinja-generated catalogue array with an empty test array.
+- OCR helper smoke test passed using a mocked OCR engine and a generated image.
+- Verified backup function was executed against an isolated temporary SQLite database. The backup passed PRAGMA integrity_check, retained the test row, and left no .tmp files.
+- Package manifest SHA-256 hashes regenerated after changes.
+
+NOT YET VERIFIED
+- Full Flask runtime and HTTP integration: Flask/Waitress were unavailable in the build environment and package installation could not reach the package index.
+- Real Windows file-lock/antivirus behaviour, Windows 10/11 installation, LAN concurrency across 10 devices, physical 80 mm thermal printer output, and a full restore drill.
+- Real supplier invoice OCR accuracy across different layouts, languages, scan quality, and all 100-page boundary cases. Tesseract must be installed on the Windows server for scanned image/PDF OCR.
+- A Settings UI workflow to migrate the live database folder is not implemented in this update. Current live data path is chosen at startup using NOOR_DATA; backup folder is configurable in Settings.
+
+SAFETY
+- Keep a separate copy of your existing NOOR_POS data folder before installing. Never overwrite noor.db or secret.key with a fresh-install package. Test restore on a separate copy before using backups operationally.
+- Clinical interaction and patient-safety prompts are decision-support only and require pharmacist review; they do not replace professional judgement or current local requirements.

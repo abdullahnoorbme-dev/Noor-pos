@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}<h2>New purchase</h2>
+<div class="card"><div class="row"><div><label>Supplier *</label><select id="sup">{% for s in sups %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div><label>Supplier invoice no.</label><input id="sinv"></div><div><label>Print layout</label><select id="printstyle"><option value="Thermal" {{ 'selected' if cfg.print_style_purchase=='Thermal' }}>Thermal</option><option value="Medium" {{ 'selected' if cfg.print_style_purchase=='Medium' }}>Medium</option><option value="A4" {{ 'selected' if cfg.print_style_purchase=='A4' }}>A4</option></select></div></div></div>
+<table id="t"><thead><tr><th>Item (type code or name)</th><th>Batch no.</th><th>Expiry</th><th>Qty</th><th>Cost</th><th>New sale price (optional)</th><th></th></tr></thead><tbody></tbody></table>
+<p><button class="alt" id="addrow">+ Add line</button></p>
+<div class="card row"><div><label>Discount</label><input id="disc" type="number" step="0.01" value="0"></div><div><label>Paid now (cash out)</label><input id="paid" type="number" step="0.01" value="0"></div>
+<div>Total: <b id="tot" class="big">0.00</b></div><button id="save">Save purchase</button></div><p id="err" style="color:#b3261e"></p>
+<script>
+const CSRF=document.querySelector('meta[name=csrf]').content;
+const $=id=>document.getElementById(id),tb=$('t').tBodies[0];
+function row(){const tr=tb.insertRow();tr.innerHTML='<td><input class="it" placeholder="Type item name, code or generic" style="width:260px"></td><td><input class="bn" style="width:100px"></td><td><input type="month" class="ex"></td><td><input type="number" step="any" class="q" style="width:80px"></td><td><input type="number" step="0.01" class="c" style="width:90px"></td><td><input type="number" step="0.01" class="p" style="width:90px"></td><td><a href="#" class="x">x</a></td>';
+ NoorItemPicker.attach(tr.querySelector('.it'),i=>{tr._item=i;tr.querySelector('.c').value=i.cost||0;tr.querySelector('.p').placeholder=i.price;tot()},()=>{tr._item=null});
+ tr.querySelector('.x').onclick=e=>{e.preventDefault();tr.remove();tot()};tr.querySelectorAll('.q,.c').forEach(i=>i.oninput=tot)}
+function tot(){let s=0;[...tb.rows].forEach(r=>s+=(+r.querySelector('.q').value||0)*(+r.querySelector('.c').value||0));$('tot').textContent=(s-(+$('disc').value||0)).toFixed(2)}
+$('disc').oninput=tot;$('addrow').onclick=()=>row();document.addEventListener('DOMContentLoaded',()=>row());
+$('save').onclick=async()=>{$('err').textContent='';const lines=[];
+ for(const r of tb.rows){const i=r._item;if(!r.querySelector('.it').value&&!r.querySelector('.q').value)continue;
+  if(!i){$('err').textContent='Pick each item from the list.';return}
+  lines.push({item_id:i.id,batch_no:r.querySelector('.bn').value,expiry:r.querySelector('.ex').value,qty:r.querySelector('.q').value,cost:r.querySelector('.c').value,price:r.querySelector('.p').value})}
+ const res=await fetch('/api/purchase',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify({party_id:$('sup').value,supplier_inv:$('sinv').value,print_style:$('printstyle').value,discount:$('disc').value,paid:$('paid').value,lines})});
+ const j=await res.json();if(!res.ok){$('err').textContent=j.error}else{location.href='/purchase/'+j.id}};
+</script>{% endblock %}

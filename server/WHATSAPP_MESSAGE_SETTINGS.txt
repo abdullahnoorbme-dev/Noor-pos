@@ -1,0 +1,5 @@
+NOOR POS WhatsApp sharing preference
+
+Open Settings > WhatsApp sharing preference. Choose Text only to open the customer's WhatsApp chat with only the invoice number prefilled. Choose Bill picture to generate the invoice PNG in memory, copy it directly to the Windows clipboard, and open the customer's WhatsApp chat. Click the WhatsApp message box and press Ctrl+V to paste the picture. No picture file is downloaded. The user must press Send.
+
+Image clipboard support requires a compatible Chromium browser (such as current Microsoft Edge) and clipboard permission. This feature does not silently send messages.

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}<h2>Customers &amp; Suppliers</h2>
+{% if has('parties.edit') %}<p><a class="btn" href="/parties/new">+ New</a></p>{% endif %}
+<table><tr><th>Name</th><th>Type</th><th>Phone</th><th class="n">Credit limit</th><th class="n">Balance</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.kind }}</td><td>{{ r.phone }}</td><td class="n">{{ r.credit_limit|m }}</td>
+<td class="n">{{ r.bal|m }} <span class="hint">{{ 'owes us' if r.bal>0.004 else ('we owe' if r.bal<-0.004 else '') }}</span></td>
+<td><a href="/parties/{{ r.id }}/ledger">Ledger</a>{% if has('parties.edit') %} &middot; <a href="/parties/{{ r.id }}/edit">Edit</a>{% endif %}</td></tr>{% endfor %}</table>{% endblock %}

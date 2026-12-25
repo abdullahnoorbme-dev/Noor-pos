@@ -1,0 +1,10 @@
+DDInter 2.0 supplemental offline interaction data
+Source: DDInter 2.0 CSV archive supplied by the NOOR POS user.
+Original CSV rows: 222383
+Unique unordered DDInter drug-ID pairs: 160235
+Distinct ingredient names: 1939
+Severity values: Major, Moderate, Minor, Unknown.
+Duplicate drug-ID pairs are consolidated; most severe available level is retained.
+The supplied CSV files contain no interaction-effect narrative or management instructions.
+The user stated they have commercial-use permission. The uploaded archive did not include a licence file; keep the separate permission and attribution records with the application.
+Not exhaustive; no match does not establish safety. Verify with a current authoritative reference and pharmacist judgement.

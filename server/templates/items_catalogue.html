@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block body %}<h2>Medicine catalogue — add to stock list</h2>
+<div class="clinical-warning"><b>Starter catalogue:</b> {{ all_total }} common generic presentations (name, generic, form, Rx/controlled flag) used in Pakistan. It is <b>not</b> the DRAP register: no brands, manufacturers, pack sizes or prices. Added items start with <b>price 0 and stock 0</b>; set prices in Items before selling. Flagged items cannot be sold without a verified linked prescription; by default only controlled drugs are flagged (choose below). For brand names use <a href="/items/drap"><b>DRAP registered medicines</b></a> (about 100,000 products) or <a href="/items/import">Import CSV</a>.</div>
+<form method="get" class="row card"><div><label>Search</label><input name="q" value="{{ q }}" placeholder="name or generic"></div>
+<div><label>Therapeutic group</label><select name="group"><option value="">All</option>{% for g_ in groups %}<option {{ 'selected' if g_==group }}>{{ g_ }}</option>{% endfor %}</select></div>
+<div><label>Form</label><select name="form"><option value="">All</option>{% for k,v in forms.items() %}<option value="{{ k }}" {{ 'selected' if k==form }}>{{ v[0] }}</option>{% endfor %}</select></div><button>Filter</button></form>
+<p class="hint">{{ total }} match · {{ new_total }} not yet in your stock list</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="group" value="{{ group }}"><input type="hidden" name="form" value="{{ form }}">
+<p><label>Prescription flags: <select name="rx_policy">{% for k,v in rx_policies %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label> <small class="hint">Flagged items cannot be sold without a verified linked prescription.</small></p>
+<p class="inline-actions"><button name="mode" value="selected">Add selected</button>
+<button name="mode" value="all" class="alt" onclick="return confirm('Add all {{ new_total }} missing items matching this filter to your stock list?')" {{ 'disabled' if not new_total }}>Add all {{ new_total }} matching</button>
+<label><input type="checkbox" onclick="document.querySelectorAll('input[name=pick]:not(:disabled)').forEach(c=>c.checked=this.checked)"> select page</label></p>
+<table><tr><th></th><th>Name</th><th>Generic</th><th>Group</th><th>Flags</th><th>In your stock</th></tr>
+{% for r in rows %}<tr><td><input type="checkbox" name="pick" value="{{ r.i }}" {{ 'disabled' if r.have }}></td><td>{{ r.e.name }}</td><td>{{ r.e.generic }}</td><td>{{ r.e.item_group }}</td>
+<td>{% if r.e.controlled %}<span class="tag red">controlled</span> {% endif %}{% if r.e.rx %}<span class="tag">Rx</span>{% else %}OTC{% endif %}</td>
+<td>{% if r.have %}<span class="tag">already added</span>{% elif r.same_generic %}{{ r.same_generic }} item(s) with this generic{% else %}—{% endif %}</td></tr>{% endfor %}</table>
+{% if pages>1 %}<p>Page {{ page }} of {{ pages }} {% if page>1 %}<a class="btn small alt" href="?q={{ q|urlencode }}&group={{ group|urlencode }}&form={{ form }}&page={{ page-1 }}">« Previous</a>{% endif %}{% if page<pages %} <a class="btn small alt" href="?q={{ q|urlencode }}&group={{ group|urlencode }}&form={{ form }}&page={{ page+1 }}">Next »</a>{% endif %}</p>{% endif %}
+</form>{% endblock %}

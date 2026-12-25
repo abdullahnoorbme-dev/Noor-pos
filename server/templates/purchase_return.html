@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}<h2>Purchase return (to supplier)</h2>
+<form class="row card" method="get"><div><label>Find item / batch</label><input name="q" value="{{ q }}"></div><button>Search</button></form>
+<form method="post" class="card"><input type="hidden" name="_csrf" value="{{ csrf }}">
+<div class="row"><div><label>Supplier *</label><select name="party_id"><option value="">-- choose --</option>{% for s in sups %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+<div><label>Settle as</label><select name="mode"><option value="credit">Reduce what we owe supplier</option><option value="cash">Cash refund received</option></select></div>
+<div><label>Note</label><input name="note"></div><button>Save return</button></div>
+<table><tr><th>Item</th><th>Batch</th><th>Expiry</th><th class="n">In stock</th><th class="n">Cost</th><th class="n">Return qty</th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.batch_no }}</td><td>{{ r.expiry or '' }}</td><td class="n">{{ '%g'|format(r.qty) }}</td><td class="n">{{ r.cost|m }}</td>
+<td class="n"><input type="number" step="any" min="0" max="{{ r.qty }}" name="qty_{{ r.id }}" style="width:80px"></td></tr>{% endfor %}</table></form>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}<h2>Sale return</h2>
+<form class="row card" method="get"><div><label>Invoice number (e.g. S000012)</label><input name="inv" value="{{ inv }}" autofocus></div><button>Find</button></form>
+{% if s %}
+{% if late %}<div class="flash err">This invoice is {{ age }} days old; the return window is {{ window }} days. {% if can_override %}You may approve this late return.{% else %}A manager must process it.{% endif %}</div>{% endif %}
+<form method="post" class="card"><input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="inv" value="{{ s.inv_no }}">
+<p>Invoice <b>{{ s.inv_no }}</b> &middot; {{ s.ts }} &middot; total {{ s.total|m }} &middot; paid by {{ s.method }}</p>
+<table><tr><th>Item</th><th class="n">Sold</th><th class="n">Already returned</th><th class="n">Return qty</th></tr>
+{% for l in lines %}<tr><td>{{ l.name }}{% if l.controlled %} <span class="tag red">controlled — never restocked</span>{% endif %}</td><td class="n">{{ '%g'|format(l.qty) }}</td><td class="n">{{ '%g'|format(l.returned_qty) }}</td>
+<td class="n"><input type="number" step="any" min="0" max="{{ l.qty-l.returned_qty }}" name="qty_{{ l.id }}" style="width:80px"></td></tr>{% endfor %}</table>
+<div class="row"><div><label>Reason for return *</label><select name="reason" required><option value="">Choose…</option>{% for k,v in reasons %}<option value="{{k}}">{{v}}</option>{% endfor %}</select></div>
+<div><label>Refund as</label><select name="mode"><option value="cash">Cash back</option>{% if s.party_id %}<option value="credit">Credit to customer account</option>{% endif %}<option value="card">Card refund (via terminal)</option><option value="mobile">Mobile wallet refund</option></select></div>
+<div><label>Stock</label><select name="restock"><option value="1">Return to saleable stock</option><option value="0">Write off (damaged / expired / unsafe to resell)</option></select></div>
+<div><label>Note</label><input name="note" maxlength="500"></div><button>Save return</button></div>
+<p class="hint">Return reason, refund method and stock decision are recorded in the audit log. Controlled drugs are always written off. Items that left the pharmacy should only be restocked if your policy and local law allow it.</p></form>
+{% if history %}<div class="card"><h3>Previous returns on this invoice</h3><table><tr><th>Date</th><th>Reason</th><th>Refund</th><th>Method</th><th>Stock</th></tr>{% for h in history %}<tr><td>{{ h.date }}</td><td>{{ h.reason or '—' }}{% if h.note %} · {{ h.note }}{% endif %}</td><td class="n">{{ h.total|m }}</td><td>{{ h.refund_method or h.mode }}</td><td>{{ 'restocked' if h.restock else 'written off' }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endif %}{% endblock %}

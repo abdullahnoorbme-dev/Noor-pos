@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Sales - NOOR POS{% endblock %}
+{% block body %}
+<div class="noor-sale-page noor-sale-v2">
+  <div class="noor-sale-titlebar">
+    <div>
+      <div class="noor-caption">TRANSACTION / SALES VOUCHER</div>
+      <h1>Sales Invoice</h1>
+      <span class="noor-subtitle">NOOR POS transaction entry · pharmacy pack and loose-unit billing</span>
+    </div>
+    <div class="noor-invoice-total"><small>NET INVOICE VALUE</small><strong id="tot">0.00</strong><div style="margin-top:8px;font-size:11px"><a href="/held-sales">Load held sales</a> · <a href="/pos-counters">Till / counter</a></div></div>
+  </div>
+
+  <section class="noor-sale-meta">
+    <div class="noor-field noor-voucher"><label>Voucher No.</label><div class="noor-readonly" id="voucherNo">AUTO GENERATED ON SAVE</div></div>
+    <div class="noor-field noor-customer"><label>Account / Customer</label>
+      <div class="noor-customer-row"><select id="party"><option value="">Walk-in Customer</option>{% for c in custs %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}{% if clinical_patients_pos %}<optgroup label="Clinical patients">{% for c in clinical_patients_pos %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</optgroup>{% endif %}</select><button type="button" class="noor-mini-btn" id="showCustomer" title="Add customer">＋</button></div>
+      <input id="customerNameDisplay" class="noor-meta-subfield" readonly placeholder="Selected account name"><input id="whatsappPhone" class="noor-meta-subfield" type="tel" maxlength="40" placeholder="WhatsApp number (e.g. 03xxxxxxxxx)" aria-label="Customer WhatsApp number"><label class="noor-wa-choice" style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600"><input id="sendWhatsAppReceipt" type="checkbox" style="width:auto;margin:0"> Send WhatsApp receipt to this customer?</label><small class="hint">Tick only when the customer has a WhatsApp number. Leave unticked to skip WhatsApp.</small><div id="custInfo" class="cust-info" aria-live="polite"></div>
+    </div>
+    <div class="noor-field"><label>Invoice Type</label><select id="invoiceType"><option value="Cash Sale">Cash Sale</option><option value="Credit Sale">Credit Sale</option></select></div>
+    <div class="noor-field"><label>Voucher Date</label><input id="saleDate" type="date" readonly></div>
+    <div class="noor-field"><label>Mode of Payment</label><select id="method"><option value="cash">Cash</option><option value="card">Card</option><option value="mobile">Mobile Wallet</option></select></div>
+    <div class="noor-field"><label>Print Format</label><select id="printstyle"><option value="Thermal" {{ 'selected' if cfg.print_style_sale=='Thermal' }}>Thermal</option><option value="Medium" {{ 'selected' if cfg.print_style_sale=='Medium' }}>Medium</option><option value="A4" {{ 'selected' if cfg.print_style_sale=='A4' }}>A4</option></select></div>
+    <div class="noor-field"><label>Warehouse / Store</label><select id="warehouse">{% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}</select><small>Stock is deducted from this store.</small></div>
+    <div class="noor-field"><label>Rate Type / Price Category</label><select id="rateCategory"><option value="">Default / Retail</option>{% for c in rate_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    {% if can_link_prescription %}<div class="noor-field noor-rx-select"><label>Verified Prescription</label><select id="clinicalPrescription"><option value="">No linked prescription</option>{% for rx in prescriptions %}<option value="{{ rx.id }}" data-party="{{ rx.party_id }}">{{ rx.patient_name }} · {{ rx.rx_number or ('RX #'~rx.id) }} · {{ rx.medicine_text|truncate(44) }}</option>{% endfor %}</select><small>Required for Rx / controlled medicines.</small></div>{% endif %}
+  </section>
+
+  <section class="noor-sale-main">
+    <div class="noor-item-entry">
+      <div class="noor-entry-heading"><b>Item Details / Barcode Entry</b><span>Scan barcode or search by item code, name, generic or manufacturer</span></div>
+      <div class="noor-search-line"><label for="q">Barcode / Item Search</label><input id="q" autocomplete="off" autofocus placeholder="Scan barcode or enter item code / medicine name..."><span class="noor-key">ENTER</span></div>
+      <div id="res" class="noor-results"></div>
+    </div>
+    <div class="noor-grid-caption"><b>Sales Detail</b><span>Pack Qty × Units per Pack + Loose Qty = Gross Qty</span></div>
+    <div class="noor-grid-wrap">
+      <table id="cart" class="noor-cart noor-cart-detail">
+        <thead><tr>
+          <th class="sno-col">S.No</th><th class="item-col">Item Name / Barcode</th><th class="stock-col">Stock</th>
+          <th class="qty-col">Pack Qty</th><th class="qty-col">Loose Qty</th><th class="qty-col">Gross Qty</th>
+          <th class="unit-col">Unit</th><th class="rate-col n">Unit Rate</th><th class="disc-col n">Disc %</th>
+          <th class="disc-col n">Disc Rs.</th><th class="amount-col n">Net Amount</th><th class="remove-col"></th>
+        </tr></thead><tbody></tbody>
+      </table>
+      <div id="emptyCart" class="noor-empty">No items entered. Scan a barcode or search for a medicine above.</div>
+    </div>
+  </section>
+
+  <section class="noor-live-screen" aria-live="polite" aria-label="Live medicine interaction check">
+    <div class="noor-live-screen-head"><b>⚕ Live Medicine Interaction Check</b><span id="screenStatus">Add medicines to the invoice to check them automatically.</span></div>
+    <div id="alertBox" class="alert-box" style="display:none" role="alert"></div>
+    <small>Checks selected sale items against the installed reference library, patient medication history and approved pharmacy rules. No alert does not prove a combination is safe; pharmacist review is required.</small>
+  </section>
+
+  <section class="noor-sale-bottom">
+    <div class="noor-action-area">
+      <div class="noor-action-buttons">
+        <button id="done" class="noor-save">💾 Save / Print</button>{% if has('pos.hold') %}<button id="holdSaleButton" class="noor-new" type="button">Ⅱ Hold Sale</button>{% endif %}<button id="clr" class="noor-new">＋ New Voucher</button>
+        <button id="refreshItems" class="noor-refresh">↻ Refresh Items</button><button id="clearCart" class="noor-delete">✕ Clear Grid</button><a class="noor-close" href="/">Close</a>
+      </div>
+      <div class="noor-shortcuts"><span>F2 Search Item</span><span>F3 Hold Sale</span><span>F4 New / Clear</span><span>F6 Select Customer</span><span>F8 Payment</span><span>F9 Save Voucher</span><span>Esc Clear Search</span></div>
+      <div id="overrideBox" class="override-box" style="display:none"><b>Pharmacist override</b><p id="overrideNote" class="hint"></p><input id="overrideReason" maxlength="300" placeholder="Reason for overriding the critical alert(s) — required"></div>
+      <div class="noor-payment-strip"><label>Amount received — <span id="methodName">Cash</span><input id="paid" type="number" min="0" step="0.01" value="0"></label><label>+ Card part<input id="payCard" type="number" min="0" step="0.01" placeholder="0.00"></label><label>+ Mobile wallet part<input id="payMobile" type="number" min="0" step="0.01" placeholder="0.00"></label><label>Advance Credit to Apply<input id="advanceUsed" type="number" min="0" step="0.01" value="0"><small id="advanceAvailable" class="hint">Select a customer to view available advance.</small></label><label>Payment Reference<input id="paymentRef" maxlength="80" placeholder="Optional transaction / card reference"></label></div>
+      <div class="noor-rx" id="rxbox" style="display:none"><b>Prescription / Patient Details</b><div class="noor-rx-grid"><label>Patient Name *<input id="patient"></label><label>Prescribing Doctor *<input id="doctor"></label><label>Prescription No.<input id="rxno"></label></div></div>
+    </div>
+    <div class="noor-totals-box">
+      <div class="noor-totals-heading">Invoice Summary</div>
+      <div class="noor-total-row"><label>Gross Value:</label><strong id="sub">0.00</strong></div>
+      <div class="noor-total-row"><label>Total Item Discount:</label><strong id="lineDiscountTotal">0.00</strong></div>
+      <div class="noor-total-row noor-discount-row"><label>Invoice Discount (Rs):</label><input id="disc" type="number" min="0" step="0.01" value="0" {{ '' if can_discount else 'disabled' }}></div>
+      <div class="noor-total-row noor-discount-row"><label>Invoice Discount (%):</label><input id="discPct" type="number" min="0" max="100" step="0.01" value="0" {{ '' if can_discount else 'disabled' }}></div>
+      <div class="noor-total-row"><label>Total Discount:</label><strong id="discountTotal">0.00</strong></div>
+      <div class="noor-total-row"><label>Tax ({{ tax_pct }}%):</label><strong id="tax">0.00</strong></div>
+      <div class="noor-total-row noor-grand"><label>Net Total:</label><strong id="netTotal">0.00</strong></div>
+      <div class="noor-total-row"><label id="balanceLabel">Balance Due:</label><strong id="chg">0.00</strong></div>
+      <div class="noor-total-row"><label>Total Quantity:</label><strong id="totalQty">0</strong></div>
+      <div class="noor-total-note">Stock quantities are stored in the item's base unit.</div>
+    </div>
+  </section>
+  <div class="noor-inline-alert" id="err" role="alert"></div><div class="noor-inline-ok" id="ok" style="display:none" role="status"></div>
+
+  <div id="customerBox" class="noor-customer-modal" style="display:none"><div class="noor-customer-dialog"><div class="noor-modal-title"><b>New Customer</b><button type="button" id="cancelCustomer" aria-label="Close">×</button></div><p>Add a customer without leaving the sales invoice.</p><label>Customer Name *<input id="newCustomerName" maxlength="120"></label><label>Mobile No.<input id="newCustomerPhone" maxlength="40"></label><label>Address<input id="newCustomerAddress" maxlength="240"></label><div id="customerErr" class="noor-inline-alert"></div><div class="noor-modal-actions"><button type="button" id="saveCustomer" class="noor-save">Save &amp; Select</button><button type="button" id="cancelCustomer2" class="noor-new">Cancel</button></div></div></div>
+</div>
+<style>
+.noor-sale-v2 .noor-sale-meta{grid-template-columns:1fr 2fr 1.15fr 1fr;align-items:start}
+.noor-sale-v2 .noor-meta-subfield{height:25px;margin-top:3px;border:1px solid #d5dee6;background:#f8fafb;padding:3px 7px;font-size:11px}
+.noor-sale-v2 .noor-grid-caption{display:flex;justify-content:space-between;align-items:center;padding:8px 11px;background:#f1f4f7;border-bottom:1px solid #d9e0e7;color:#526a7f;font-size:11px}
+.noor-sale-v2 .noor-grid-wrap{max-height:47vh;min-height:310px}
+.noor-sale-v2 .noor-cart-detail{min-width:1180px;font-size:11px}
+.noor-sale-v2 .noor-cart-detail th{text-align:center;padding:8px 6px}
+.noor-sale-v2 .noor-cart-detail td{padding:5px 6px;vertical-align:middle}
+.noor-sale-v2 .noor-cart-detail .item-col{min-width:220px;text-align:left}
+.noor-sale-v2 .noor-cart-detail .sno-col{width:42px}.noor-sale-v2 .noor-cart-detail .stock-col{width:78px}.noor-sale-v2 .noor-cart-detail .qty-col{width:78px}.noor-sale-v2 .noor-cart-detail .unit-col{width:58px}.noor-sale-v2 .noor-cart-detail .rate-col{width:88px}.noor-sale-v2 .noor-cart-detail .disc-col{width:76px}.noor-sale-v2 .noor-cart-detail .amount-col{width:108px}.noor-sale-v2 .noor-cart-detail .remove-col{width:34px}
+.noor-sale-v2 .noor-cart-input{width:100%;min-width:55px;height:28px;border:1px solid #bdc9d4;border-radius:2px;padding:3px 5px;text-align:right;font:12px "Segoe UI",Arial;color:#30485e;background:#fff}
+.noor-sale-v2 .noor-cart-input:disabled{background:#f4f6f8;color:#7c8a96}
+.noor-sale-v2 .noor-line-total{font-weight:700;color:#214f72!important;white-space:nowrap}
+.noor-sale-v2 .noor-line-sub{max-width:230px;white-space:normal}
+.noor-sale-v2 .noor-payment-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;padding-top:10px;border-top:1px solid #e5eaee}
+.noor-sale-v2 .noor-payment-strip label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#566d81}
+.noor-sale-v2 .noor-payment-strip input{height:31px;border:1px solid #bdc9d4;padding:4px 7px;font:12px "Segoe UI",Arial}
+.noor-sale-v2 .noor-totals-box{align-self:stretch}
+.noor-sale-v2 .noor-total-row input{max-width:132px}
+@media(max-width:900px){.noor-sale-v2 .noor-sale-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.noor-sale-v2 .noor-payment-strip{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.noor-sale-v2 .noor-sale-meta{grid-template-columns:1fr}.noor-sale-v2 .noor-payment-strip{grid-template-columns:1fr}.noor-sale-v2 .noor-grid-caption{align-items:flex-start;flex-direction:column;gap:4px}}
+.noor-sale-v2 .noor-live-screen{margin:8px 0 12px;padding:9px 12px;border:1px solid #cbd8e3;border-left:4px solid #66849d;border-radius:4px;background:#f8fafc;font-size:12px}
+.noor-sale-v2 .noor-live-screen-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#29465e}
+.noor-sale-v2 #screenStatus{color:#607487;font-size:11px}
+.noor-sale-v2 .noor-live-screen small{display:block;margin-top:5px;color:#6a7884;font-size:10px}
+.noor-sale-v2 .noor-live-screen .alert-box{margin:7px 0 0;padding:0;border:0;background:transparent}
+.noor-sale-v2 .noor-live-screen .alert-head{font-weight:700;padding:4px 0;color:#30495e}
+.noor-sale-v2 .noor-live-screen .alert-row{display:flex;gap:8px;padding:5px 7px;margin-top:4px;border-radius:3px;background:#fff;border:1px solid #e0e5e9}
+</style>
+<script>
+const TAX={{ tax_pct }}, CSRF=document.querySelector('meta[name=csrf]').content, CAN_DISCOUNT={{ 'true' if can_discount else 'false' }}, CAN_PRICE={{ 'true' if can_price else 'false' }}, CAN_OVERRIDE={{ 'true' if can_override else 'false' }}, INITIAL_HOLD={{ initial_hold|tojson }}, INITIAL_HOLD_ID={{ initial_hold_id|tojson }};
+let currentHeldId=INITIAL_HOLD_ID;
+let cart=[], timer, lastRes=[], alerts=[], screenTimer=null, screenSeq=0;
+const $=id=>document.getElementById(id), m2=v=>(Math.round((Number(v||0)+1e-9)*100)/100).toFixed(2);
+const n=v=>Number(v||0), lineQty=l=>m2(n(l.packQty)*n(l.packSize)+n(l.looseQty));
+const lineGross=l=>n(lineQty(l))*n(l.price), lineDisc=l=>lineGross(l)*Math.min(100,Math.max(0,n(l.discountPct)))/100;
+function subtotal(){return cart.reduce((a,l)=>a+lineGross(l),0)}
+function itemDiscounts(){return cart.reduce((a,l)=>a+lineDisc(l),0)}
+function billDiscountBase(){return Math.max(0,subtotal()-itemDiscounts())}
+function syncBillDiscount(from){const base=billDiscountBase();if(from==='pct')$('disc').value=m2(base*Math.min(100,Math.max(0,n($('discPct').value)))/100);else{$('disc').value=m2(Math.min(base,Math.max(0,n($('disc').value))));$('discPct').value=base?m2(Math.min(100,Math.max(0,n($('disc').value))/base*100)):'0.00'}}
+function totals(){const gross=subtotal(),itemsDisc=itemDiscounts(),billDisc=Math.min(n($('disc').value),Math.max(0,gross-itemsDisc)),discount=itemsDisc+billDisc,tax=(gross-discount)*TAX/100,tot=gross-discount+tax;return{gross,itemsDisc,billDisc,discount,tax,tot,qty:cart.reduce((a,l)=>a+n(lineQty(l)),0)}}
+function safe(s){return String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
+function updateLine(i,key,value){if(!cart[i])return;cart[i][key]=Math.max(0,n(value));if(key==='discountPct')cart[i][key]=Math.min(100,cart[i][key]);if(key==='packQty')cart[i].packQty=Math.floor(cart[i].packQty*1000)/1000;syncBillDiscount('amount');render()}
+function expTag(l){if(!l.nextExpiry)return'';return `<span class="tag ${l.nearExpiry?'red':''}" title="Earliest batch that will be sold first (FEFO)">Exp ${safe(l.nextExpiry.slice(0,7))}${l.nearExpiry?' · near expiry':''}</span>`}
+function render(){const tb=$('cart').tBodies[0];tb.innerHTML='';
+ cart.forEach((l,i)=>{const qty=n(lineQty(l)),g=lineGross(l),d=lineDisc(l),amount=g-d,short=qty>n(l.stock)+1e-9,changed=l.listPrice!==undefined&&Math.abs(n(l.price)-n(l.listPrice))>0.004;const tr=tb.insertRow();tr.innerHTML=`
+ <td class="noor-serial">${i+1}</td>
+ <td><b>${safe(l.name)}</b> ${l.controlled?'<span class="tag red">controlled</span>':''}${l.rx?' <span class="tag">Rx</span>':''} ${expTag(l)}<small class="noor-line-sub">${safe(l.code||'')} · ${safe(l.barcode||'No barcode')} · ${safe(l.generic||'')}</small><small class="noor-line-sub">1 pack = ${m2(l.packSize)} ${safe(l.unit||'units')}</small></td>
+ <td class="n ${short?'noor-short':''}" title="${short?'Quantity is more than the stock on hand':''}">${m2(l.stock)}${short?' ⚠':''}</td>
+ <td><input aria-label="Pack quantity for ${safe(l.name)}" class="noor-cart-input" type="number" min="0" step="1" value="${safe(l.packQty)}" data-i="${i}" data-k="packQty"></td>
+ <td><input aria-label="Loose quantity for ${safe(l.name)}" class="noor-cart-input" type="number" min="0" step="any" value="${safe(l.looseQty)}" data-i="${i}" data-k="looseQty"></td>
+ <td class="n"><b>${m2(qty)}</b></td><td>${safe(l.unit||'pcs')}</td>
+ <td class="n">${CAN_PRICE?`<input aria-label="Unit price for ${safe(l.name)}" class="noor-cart-input ${changed?'noor-price-changed':''}" type="number" min="0" step="0.01" value="${m2(l.price)}" data-i="${i}" data-k="price" title="${changed?'Price changed from '+m2(l.listPrice):'Edit to override the price'}">`:m2(l.price)}</td>
+ <td><input aria-label="Discount percentage for ${safe(l.name)}" class="noor-cart-input" type="number" min="0" max="100" step="0.01" value="${m2(l.discountPct)}" data-i="${i}" data-k="discountPct" ${CAN_DISCOUNT?'':'disabled'}></td>
+ <td class="n">${m2(d)}</td><td class="n noor-line-total">${m2(amount)}</td>
+ <td><button type="button" class="noor-remove" data-x="${i}" title="Remove line">×</button></td>`});
+ tb.querySelectorAll('input').forEach(e=>e.onchange=()=>updateLine(+e.dataset.i,e.dataset.k,e.value));
+ tb.querySelectorAll('button').forEach(e=>e.onclick=()=>{cart.splice(+e.dataset.x,1);syncBillDiscount('amount');render()});
+ $('emptyCart').style.display=cart.length?'none':'block';const t=totals();$('sub').textContent=m2(t.gross);$('lineDiscountTotal').textContent=m2(t.itemsDisc);$('discountTotal').textContent=m2(t.discount);$('tax').textContent=m2(t.tax);$('tot').textContent=m2(t.tot);$('netTotal').textContent=m2(t.tot);$('totalQty').textContent=m2(t.qty);
+ autoPaid();chg();$('rxbox').style.display=cart.some(l=>l.controlled)?'block':'none';scheduleScreen()}
+function autoPaid(){if($('paid').dataset.touched)return;const t=totals().tot;$('paid').value=m2(Math.max(0,t-n($('payCard').value)-n($('payMobile').value)-(n($('advanceUsed').value))))}
+function chg(){const t=totals().tot,p=n($('paid').value)+n($('payCard').value)+n($('payMobile').value)+n($('advanceUsed').value);$('chg').textContent=p>=t?m2(p-t):m2(t-p);$('balanceLabel').textContent=p>=t?'Change to return:':'Balance Due:';$('chg').classList.toggle('noor-due',p<t)}
+function add(it){let l=cart.find(x=>x.id===it.id);if(l){if(l.packSize>1)l.packQty+=1;else l.looseQty+=1;}else{const ps=Math.max(1,n(it.pack_size)||1);l={id:it.id,code:it.code,barcode:it.barcode,name:it.name,price:n(it.price),listPrice:n(it.price),packSize:ps,packQty:ps>1?1:0,looseQty:ps>1?0:1,unit:it.unit||'pcs',discountPct:0,stock:n(it.stock),controlled:!!it.controlled,rx:!!it.rx,generic:it.generic||'',nextExpiry:it.next_expiry||'',nearExpiry:!!it.near_expiry};cart.push(l)}$('q').value='';$('res').innerHTML='';lastRes=[];lastQ='';searchSeq++;clearTimeout(timer);$('paid').dataset.touched='';syncBillDiscount('amount');render();$('q').focus()}
+function resultRow(it){const d=document.createElement('div');d.className='noor-result'+(n(it.stock)<=0?' noor-out':'');const out=n(it.stock)<=0;
+ d.innerHTML=`<b>${safe(it.name)}</b><span>${safe(it.generic||'')} · ${safe(it.code||'')}${it.controlled?' · <em class="tag red">controlled</em>':''}${it.rx?' · <em class="tag">Rx</em>':''}</span><strong>${m2(it.price)} / ${safe(it.unit||'unit')}</strong><small>Stock: ${m2(it.stock)} · Pack: ${m2(it.pack_size||1)}${it.next_expiry?' · Exp '+safe(it.next_expiry.slice(0,7)):''}${it.near_expiry?' <b class="noor-due">near expiry</b>':''}${out?' · <b class="noor-due">out of stock</b>':''}</small>`;
+ if(out&&it.generic){const b=document.createElement('button');b.type='button';b.className='noor-mini-btn noor-alt-btn';b.textContent='Same-generic alternatives';b.onclick=e=>{e.stopPropagation();showAlternatives(it)};d.appendChild(b)}
+ d.onclick=()=>add(it);return d}
+async function showAlternatives(it){try{const r=await fetch('/api/items/'+it.id+'/alternatives?warehouse_id='+encodeURIComponent($('warehouse').value));const rows=await r.json();$('res').innerHTML='';const h=document.createElement('div');h.className='noor-alt-head';h.innerHTML=rows.length?`In stock with the same generic name (<b>${safe(it.generic)}</b>). Confirm the substitution is acceptable to the prescriber and patient.`:`No in-stock products with the generic name <b>${safe(it.generic)}</b>.`;$('res').appendChild(h);rows.forEach(a=>$('res').appendChild(resultRow(a)))}catch(e){$('err').textContent='Could not load alternatives: '+e}}
+let lastQ='',searchSeq=0;
+async function search(){const seq=++searchSeq,q=$('q').value.trim();if(!q){$('res').innerHTML='';lastRes=[];return}try{const r=await fetch('/api/items?q='+encodeURIComponent(q)+'&category_id='+encodeURIComponent($('rateCategory').value)+'&warehouse_id='+encodeURIComponent($('warehouse').value));const rows=await r.json();if(seq!==searchSeq||$('q').value.trim()!==q)return;lastRes=rows;lastQ=q;$('res').innerHTML='';lastRes.forEach(it=>$('res').appendChild(resultRow(it)));const ex=lastRes.filter(x=>x.barcode===q||x.code===q);if(ex.length===1)add(ex[0]);}catch(e){$('err').textContent='Item search failed: '+e}}
+$('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(search,180)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const q=$('q').value.trim();if(!q)return;clearTimeout(timer);const pick=()=>{if(lastQ===q&&lastRes.length&&$('q').value.trim()===q)add(lastRes[0])};if(lastQ===q)pick();else search().then(pick)}if(e.key==='Escape'){$('q').value='';$('res').innerHTML='';lastRes=[]}};
+/* ---------- clinical safety screen ---------- */
+function scheduleScreen(){clearTimeout(screenTimer);screenTimer=setTimeout(screenNow,300)}
+async function screenNow(){const seq=++screenSeq;if(!cart.length){alerts=[];renderAlerts();return alerts}
+ $('screenStatus').textContent='Checking '+cart.length+' selected medicine item(s)…';
+ try{const r=await fetch('/api/screen',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify({party_id:$('party').value,item_ids:cart.map(l=>l.id),clinical_prescription_id:$('clinicalPrescription')?$('clinicalPrescription').value:''})});const j=await r.json();if(seq!==screenSeq)return alerts;if(r.ok)alerts=j.alerts||[];else alerts=[]}catch(e){if(seq===screenSeq)$('screenStatus').textContent='Could not complete the check. Try again before saving.'}
+ if(seq===screenSeq)renderAlerts();return alerts}
+function renderAlerts(){const box=$('alertBox'),ob=$('overrideBox'),status=$('screenStatus');if(!alerts.length){box.style.display='none';box.innerHTML='';ob.style.display='none';if(status)status.textContent=cart.length?'No recorded alerts found for the selected items. This is not a safety clearance.':'Add medicines to the invoice to check them automatically.';return}
+ const crit=alerts.some(a=>a.severity==='critical'),warn=alerts.some(a=>a.severity==='warning');box.style.display='block';
+ if(status)status.textContent=alerts.length+' alert(s) found — pharmacist review required.';
+ box.innerHTML='<div class="alert-head">Clinical screen — '+alerts.length+' alert'+(alerts.length>1?'s':'')+'</div>'+alerts.map(a=>`<div class="alert-row ${safe(a.severity)}"><span class="alert-sev">${safe(a.severity)}</span><span>${safe(a.message)}</span></div>`).join('');
+ ob.style.display=crit?'block':'none';$('overrideReason').style.display=CAN_OVERRIDE?'':'none';$('overrideNote').textContent=CAN_OVERRIDE?'Critical alerts need a written reason before this sale can be saved. The override is recorded in the audit log.':'Critical alerts must be cleared by a pharmacist or manager. Ask an authorised user to complete this sale.'}
+$('warehouse').onchange=(e)=>{if(cart.length){if(!confirm('Changing warehouse will clear the current unsaved invoice. Continue?')){e.target.value=e.target.dataset.previous||e.target.value;return}clr()}e.target.dataset.previous=e.target.value;if($('q').value.trim())search()};$('warehouse').dataset.previous=$('warehouse').value;
+$('rateCategory').onchange=e=>{if(cart.length){if(!confirm('Changing the price category will clear this unsaved invoice. Continue?')){e.target.value=e.target.dataset.previous||'';return}clr()}e.target.dataset.previous=e.target.value;lastQ='';if($('q').value.trim())search()};$('disc').oninput=()=>{syncBillDiscount('amount');render()};$('discPct').oninput=()=>{syncBillDiscount('pct');render()};$('paid').oninput=()=>{$('paid').dataset.touched=1;chg()};
+['payCard','payMobile'].forEach(id=>$(id).oninput=()=>{autoPaid();chg()});
+$('method').onchange=()=>{$('methodName').textContent=$('method').selectedOptions[0].textContent};
+$('advanceUsed').oninput=()=>{autoPaid();chg()};
+function clr(){currentHeldId=null;cart=[];alerts=[];if($('sendWhatsAppReceipt'))$('sendWhatsAppReceipt').checked=false;$('paid').dataset.touched='';$('paid').value='0';$('payCard').value='';$('payMobile').value='';$('disc').value=0;$('discPct').value=0;$('paymentRef').value='';$('advanceUsed').value='0';$('overrideReason').value='';$('custInfo').innerHTML='';$('advanceAvailable').textContent='Select a customer to view available advance.';['patient','doctor','rxno'].forEach(i=>$(i).value='');if($('clinicalPrescription'))$('clinicalPrescription').value='';$('err').textContent='';render();$('q').focus()}
+const askClr=()=>{if(!cart.length||confirm('Clear this invoice? Unsaved items will be removed.'))clr()};$('clr').onclick=askClr;$('clearCart').onclick=askClr;window.addEventListener('beforeunload',e=>{if(cart.length){e.preventDefault();e.returnValue=''}});$('refreshItems').onclick=()=>{lastRes=[];if($('q').value.trim())search();else $('q').focus()};
+$('showCustomer').onclick=()=>{$('customerBox').style.display='grid';$('customerErr').textContent='';$('newCustomerName').focus()};function closeCustomer(){$('customerBox').style.display='none';$('customerErr').textContent=''}$('cancelCustomer').onclick=closeCustomer;$('cancelCustomer2').onclick=closeCustomer;
+$('saveCustomer').onclick=async()=>{$('customerErr').textContent='';const name=$('newCustomerName').value.trim();if(!name){$('customerErr').textContent='Enter the customer name.';$('newCustomerName').focus();return}$('saveCustomer').disabled=true;try{const r=await fetch('/api/customer',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify({name,phone:$('newCustomerPhone').value.trim(),address:$('newCustomerAddress').value.trim()})});const j=await r.json();if(!r.ok){$('customerErr').textContent=j.error||'Could not save customer.';return}const opt=document.createElement('option');opt.value=j.id;opt.textContent=j.name;$('party').appendChild(opt);$('party').value=String(j.id);$('customerNameDisplay').value=j.name;$('whatsappPhone').value=j.phone||$('newCustomerPhone').value.trim();$('newCustomerName').value='';$('newCustomerPhone').value='';$('newCustomerAddress').value='';closeCustomer();$('party').onchange()}catch(e){$('customerErr').textContent='Network error: '+e}finally{$('saveCustomer').disabled=false}};
+function showCustInfo(j){const b=[];if(j.balance>0)b.push('Owes <b>'+m2(j.balance)+'</b>');if(j.credit_limit)b.push('Credit limit '+m2(j.credit_limit)+' · available '+m2(j.credit_available));if(j.available_advance>0)b.push('Advance <b>'+m2(j.available_advance)+'</b>');
+ if(j.allergies&&j.allergies.length)b.push('<b class="noor-due">⚠ Allergies: '+j.allergies.map(safe).join(', ')+'</b>');else if(j.allergy_count)b.push('<b class="noor-due">⚠ '+j.allergy_count+' allergy record(s) on file</b>');if(j.pregnant)b.push('Pregnancy recorded');if(j.age!==null&&j.age!==undefined)b.push('Age '+j.age);
+ $('custInfo').innerHTML=b.join(' · ')}
+$('party').onchange=async()=>{$('customerNameDisplay').value=$('party').selectedOptions[0]?.textContent||'Walk-in customer';$('whatsappPhone').value='';if($('clinicalPrescription')){const pid=$('party').value;$('clinicalPrescription').value='';[...$('clinicalPrescription').options].forEach(o=>{o.disabled=!!o.dataset.party&&o.dataset.party!==pid})}const pid=$('party').value;$('advanceUsed').value='0';$('custInfo').innerHTML='';scheduleScreen();if(!pid){$('advanceAvailable').textContent='Select a customer to view available advance.';return}try{const r=await fetch('/api/party-credit/'+pid);const j=await r.json();$('whatsappPhone').value=j.phone||'';$('advanceAvailable').textContent='Available customer credit: '+m2(j.available_advance||0);$('advanceUsed').max=m2(j.available_advance||0);showCustInfo(j)}catch(e){$('advanceAvailable').textContent='Could not load customer advance.'}};
+if($('clinicalPrescription'))$('clinicalPrescription').onchange=scheduleScreen;
+$('invoiceType').onchange=()=>{if($('invoiceType').value==='Cash Sale'){$('paid').dataset.touched='';autoPaid()}else if(n($('paid').value)>=totals().tot){$('paid').value='0';$('paid').dataset.touched=1}chg()};
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}$('saleDate').value=localDate();
+function showOk(msg){$('ok').textContent=msg;$('ok').style.display=msg?'block':'none'}
+function whatsappNumber(phone){let digits=String(phone||'').trim().replace(/\D/g,'');if(digits.startsWith('00'))digits=digits.slice(2);if(digits.startsWith('0'))digits='92'+digits.slice(1);if(digits.length===10&&digits.startsWith('3'))digits='92'+digits;return /^92\d{10}$/.test(digits)?digits:''}
+function whatsappLink(invNo, lines, total, paid, phone, customer){
+ const digits=whatsappNumber(phone);if(!digits)return '';
+ const balance=Math.max(0,Number(total)-Number(paid));
+ const itemText=lines.map(l=>'- '+l.name+' x '+(Number(l.packQty||0)*Number(l.packSize||1)+Number(l.looseQty||0))+' = Rs. '+m2((Number(l.packQty||0)*Number(l.packSize||1)+Number(l.looseQty||0))*Number(l.price)*(1-Number(l.discountPct||0)/100))).join('\n');
+ const template={{ cfg.get('whatsapp_sales_template')|tojson }};
+ const values={shop_name:{{ cfg.get('shop_name','Noor Pharmacy')|tojson }},invoice_no:invNo,customer:customer||'Walk-in',date:new Date().toLocaleString(),items:itemText,total:m2(total),paid:m2(paid),balance:m2(balance)};
+ const msg=template.replace(/\\n/g,'\n').replace(/\{(shop_name|invoice_no|customer|date|items|total|paid|balance)\}/g,(_,key)=>String(values[key]??''));
+ return 'https://wa.me/'+digits+'?text='+encodeURIComponent(msg);
+}
+async function done(){if($('done').disabled)return;$('err').textContent='';showOk('');if(!cart.length){$('err').textContent='Add at least one item before saving.';return}if(cart.some(l=>n(lineQty(l))<=0)){$('err').textContent='Every line must have a pack or loose quantity.';return}if($('invoiceType').value==='Credit Sale'&&!$('party').value){$('err').textContent='Select a customer for a credit sale.';return}
+ const tendered=()=>n($('paid').value)+n($('payCard').value)+n($('payMobile').value)+n($('advanceUsed').value);
+ if($('invoiceType').value==='Cash Sale'&&tendered()<totals().tot-0.005){if(!$('party').value&&n($('advanceUsed').value)>0){$('err').textContent='Select the customer whose advance is being applied.';return}$('paid').value=m2(n($('paid').value)+totals().tot-tendered());$('paid').dataset.touched='';chg()}
+ $('done').disabled=true;let waWindow=null,sendWA=false;try{
+ const found=await screenNow();const crit=found.some(a=>a.severity==='critical'),warn=found.some(a=>a.severity==='warning');let override='',ack=false;
+ if(crit){if(!CAN_OVERRIDE){$('err').textContent='Critical clinical alerts must be cleared by a pharmacist or manager. Ask an authorised user to complete this sale.';return}override=$('overrideReason').value.trim();if(override.length<5){$('err').textContent='Enter the reason for overriding the critical alerts (at least 5 characters).';$('overrideReason').focus();return}ack=true}
+ else if(warn){if(!confirm('Clinical warnings for this sale:\n\n'+found.filter(a=>a.severity==='warning').map(a=>'• '+a.message).join('\n\n')+'\n\nHave these been reviewed with the pharmacist / patient? Continue with the sale?'))return;ack=true}
+ sendWA=$('sendWhatsAppReceipt').checked; if(sendWA&&!whatsappNumber($('whatsappPhone').value)){$('err').textContent='Enter a valid Pakistani WhatsApp number or untick “Send WhatsApp receipt”.';$('whatsappPhone').focus();return;}
+ const ref=$('paymentRef').value,pay=[];if(n($('paid').value)>0)pay.push({method:$('method').value,amount:n($('paid').value),reference:ref});if(n($('payCard').value)>0)pay.push({method:'card',amount:n($('payCard').value),reference:ref});if(n($('payMobile').value)>0)pay.push({method:'mobile',amount:n($('payMobile').value),reference:ref});
+ const body={party_id:$('party').value,discount:$('disc').value,method:$('method').value,paid:$('paid').value,payments:pay,note:ref,patient:$('patient').value,doctor:$('doctor').value,rx_no:$('rxno').value,rate_category_id:$('rateCategory').value,warehouse_id:$('warehouse').value,clinical_prescription_id:$('clinicalPrescription')?$('clinicalPrescription').value:'',print_style:$('printstyle').value,advance_used:$('advanceUsed').value,override_reason:override,ack_alerts:ack,
+  lines:cart.map(l=>{const o={item_id:l.id,pack_qty:l.packQty,loose_qty:l.looseQty,discount_pct:l.discountPct};if(CAN_PRICE&&l.listPrice!==undefined&&Math.abs(n(l.price)-n(l.listPrice))>0.004)o.unit_price=l.price;return o})};
+ const whatsappSnapshot={phone:$('whatsappPhone').value,customer:$('customerNameDisplay').value,lines:cart.map(l=>({...l})),total:totals().tot,paid:tendered()};
+ const r=await fetch('/api/sale',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify(body)});const j=await r.json();
+ if(!r.ok){if(waWindow)waWindow.close();$('err').textContent=j.error||'Could not save invoice.';if(j.alerts){alerts=j.alerts;renderAlerts()}}
+ else{if(currentHeldId){await fetch('/api/held-sales/'+currentHeldId+'/complete',{method:'POST',headers:{'X-CSRF':CSRF}});currentHeldId=null}window.open('/sale/'+j.id+'?style='+encodeURIComponent($('printstyle').value)+(sendWA?'&share_phone='+encodeURIComponent(whatsappSnapshot.phone):'')+({{ 'true' if cfg.auto_print_sale!='0' else 'false' }}?'&print=1':''),'_blank');clr();$('party').value='';$('customerNameDisplay').value='Walk-in customer';$('invoiceType').value='Cash Sale';showOk('Invoice '+j.inv_no+' saved.'+(sendWA?' Open the receipt tab and tap Share bill picture on WhatsApp.':'')+(j.change>0?' Change to return to the customer: '+m2(j.change):''))}
+ }catch(e){if(waWindow)waWindow.close();$('err').textContent='Network error: '+e}finally{$('done').disabled=false}}
+$('done').onclick=done;document.onkeydown=e=>{if(e.key==='F9'){e.preventDefault();done()}if(e.key==='F2'){e.preventDefault();$('q').focus()}if(e.key==='F3'){e.preventDefault();if($('holdSaleButton'))holdSale()}if(e.key==='F4'){e.preventDefault();askClr()}if(e.key==='F6'){e.preventDefault();$('party').focus()}if(e.key==='F8'){e.preventDefault();$('paid').focus();$('paid').select()}};
+async function holdSale(){
+ if(!cart.length){$('err').textContent='Add items before holding this sale.';return}
+ const data={party_id:$('party').value,invoiceType:$('invoiceType').value,method:$('method').value,paid:$('paid').value,paymentRef:$('paymentRef').value,patient:$('patient').value,doctor:$('doctor').value,rxno:$('rxno').value,rateCategory:$('rateCategory').value,warehouse:$('warehouse').value,printstyle:$('printstyle').value,clinicalPrescription:$('clinicalPrescription')?$('clinicalPrescription').value:'',disc:$('disc').value,discPct:$('discPct').value,advanceUsed:$('advanceUsed').value,lines:cart};
+ try{const r=await fetch('/api/held-sales',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:JSON.stringify(data)});const j=await r.json();if(!r.ok){$('err').textContent=j.error||'Could not hold sale.';return}clr();$('party').value='';$('customerNameDisplay').value='Walk-in customer';currentHeldId=null;showOk('Sale held as '+j.held_no+'. No stock has been deducted.')}catch(e){$('err').textContent='Network error while holding sale: '+e}
+}
+if($('holdSaleButton'))$('holdSaleButton').onclick=holdSale;
+if(INITIAL_HOLD){
+ const h=INITIAL_HOLD;cart=(h.lines||[]).map(l=>({...l,id:Number(l.id),packQty:n(l.packQty),looseQty:n(l.looseQty),packSize:Math.max(1,n(l.packSize)||1),discountPct:n(l.discountPct),listPrice:n(l.listPrice??l.price)}));
+ if(h.party_id)$('party').value=String(h.party_id);$('customerNameDisplay').value=$('party').selectedOptions[0]?.textContent||'Walk-in customer';
+ ['invoiceType','method','paymentRef','rateCategory','warehouse','printstyle','disc','discPct'].forEach(k=>{if(h[k]!==undefined&&$(k))$(k).value=h[k]});
+ $('paid').value=h.paid||0;$('paid').dataset.touched='1';$('advanceUsed').value=h.advanceUsed||0;if(h.patient)$('patient').value=h.patient;if(h.doctor)$('doctor').value=h.doctor;if(h.rxno)$('rxno').value=h.rxno;
+ if($('clinicalPrescription')&&h.clinicalPrescription)$('clinicalPrescription').value=h.clinicalPrescription;
+ $('advanceAvailable').textContent='This sale was restored from Held Sales.';syncBillDiscount('amount');$('method').onchange();$('rateCategory').dataset.previous=$('rateCategory').value;$('warehouse').dataset.previous=$('warehouse').value;if(h.party_id)$('party').onchange();
+}
+render();
+</script>
+{% endblock %}

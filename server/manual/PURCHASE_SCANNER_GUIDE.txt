@@ -1,0 +1,32 @@
+NOOR POS — PURCHASE SCANNER GUIDE (UPDATED)
+
+PURPOSE
+Read supplier invoices locally, suggest medicine catalogue matches and draft purchase lines. OCR is not guaranteed to be accurate. No inventory is changed until the user reviews and confirms the purchase.
+
+INPUT METHODS
+1. Upload a PDF or image (PDF, JPG/JPEG, PNG, TIFF, BMP, WEBP; maximum 12 MB).
+2. Use Camera scan on a supported device/browser. The camera field uses the device camera/file capture interface; exact behaviour depends on the device and browser.
+
+SETUP
+1. On Windows, run INSTALL_PURCHASE_SCANNER_OCR.bat from the NOOR_POS folder.
+2. The script installs Python packages listed in requirements.txt.
+3. Scanned image/PDF OCR additionally requires the separate Tesseract OCR Windows application. Install it and ensure tesseract.exe is on PATH. The app also checks common Program Files installation folders.
+4. Restart NOOR POS after installation. Text-based PDFs can be read with pypdf without Tesseract. Scanned PDFs, PDFs with tiny/garbled embedded text layers, and PDFs with image-only invoice tables use PyMuPDF to render pages and Tesseract to recognize the page image. The scanner checks whether the embedded PDF text looks substantial before trusting it; a short CamScanner watermark/text layer is treated as an unsuccessful extraction. OCR runs on the full page and a separate invoice-table crop using alternate page-segmentation modes to improve recognition of medicine rows.
+
+WORKFLOW
+1. Open Transactions > Purchase Scanner.
+2. Upload an invoice or capture a photo, then click Read document.
+3. Recognized text appears in the text area. NOOR POS attempts conservative medicine-name matching against active catalogue items and adds suggested rows to the review table.
+4. Each row retains its OCR source line for comparison. Batch is only suggested when a labelled batch/lot field is recognized. Expiry is suggested only for a recognizable month/year pattern. Quantity and cost are tentative guesses from trailing numeric columns and may be blank or wrong depending on supplier layout.
+5. Review every medicine match, batch, expiry, quantity, cost and sale price against the original invoice. Correct all blanks and mistakes. Add separate rows for every distinct batch/expiry/cost combination, even when the medicine is the same.
+6. Select supplier, enter supplier invoice number, discount and amount paid.
+7. Check the total and click Confirm & post purchase only when all details are correct. The normal NOOR POS purchase transaction then updates batch stock, item cost/price where entered, supplier ledger and cash book.
+
+SAFETY / LIMITATIONS
+- OCR output is a draft, not a verified purchase. Similar drug names, O/0, I/1, batch codes, dates, quantities and decimal points can be misread.
+- The parser uses conservative exact/token/fuzzy catalogue-name matching and generic invoice-line heuristics. OCR matches may include a confidence-like match score internally, but this is not a guarantee of correctness. Supplier-specific layouts are not guaranteed. It does not claim to identify every row or every field.
+- No OCR result is posted automatically. The purchase API still requires a matched item, batch number, positive quantity and cost per row.
+- If a line is not suggested, add it manually. If confidence is low, do not accept the suggestion without checking the original document.
+- PDF text extraction and scanned-page OCR process up to 100 pages per upload. Larger PDFs should be split into separate documents; the app displays a warning when the page limit is reached. The upload limit is 12 MB.
+- Up to 1,000 suggested/unmatched invoice lines are returned for review. Very long or unusually formatted documents may still require manual reconciliation.
+- Preserve the supplier's original invoice for audit and reconciliation. The current scanner does not archive the uploaded original file.

@@ -1,0 +1,4 @@
+NOOR POS APPLICATION FILES
+For a fresh installation, extract the parent package and run its INSTALL_NOOR_POS.bat.
+For an existing installation, back up data, then copy this folder's contents over the
+existing application folder. Keep the existing data folder unchanged.

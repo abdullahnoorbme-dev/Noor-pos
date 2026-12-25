@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Sales Analytics · NOOR POS{% endblock %}{% block body %}
+<div class="page-heading"><div><div class="eyebrow">TRANSACTION / ANALYTICS</div><h1>Sales analytics</h1><p>Voided invoices are excluded. Returns are shown separately.</p></div><a class="btn secondary noprint" href="/sales?from={{ frm }}&to={{ to }}">Open invoice list</a></div>
+<form class="row card noprint" method="get"><div><label>From</label><input type="date" name="from" value="{{ frm }}"></div><div><label>To</label><input type="date" name="to" value="{{ to }}"></div><button>Show</button></form>
+<div class="kpi-strip">
+<div class="kpi"><small>Invoices</small><b>{{ head.n }}</b></div><div class="kpi"><small>Net sales</small><b>{{ head.total|m }}</b></div>
+<div class="kpi"><small>Average invoice</small><b>{{ ((head.total/head.n) if head.n else 0)|m }}</b></div>
+<div class="kpi"><small>Discounts given</small><b>{{ head.discount|m }}</b></div><div class="kpi"><small>Tax collected</small><b>{{ head.tax|m }}</b></div>
+<div class="kpi"><small>Sold on credit</small><b>{{ head.credit|m }}</b></div>
+<div class="kpi warn"><small>Returns ({{ rets.n }})</small><b>{{ rets.t|m }}</b></div><div class="kpi warn"><small>Voided ({{ voids.n }})</small><b>{{ voids.t|m }}</b></div></div>
+<div class="clinical-grid">
+<section class="panel"><h3>Payment methods</h3><table>{% for m in ['cash','card','mobile'] %}<tr><td>{{ m|title }}</td><td class="n">{{ (pay.get(m,0))|m }}</td></tr>{% endfor %}<tr><td>Customer advance applied</td><td class="n">{{ adv|m }}</td></tr><tr><td>Left on credit</td><td class="n">{{ head.credit|m }}</td></tr></table></section>
+<section class="panel"><h3>Control indicators</h3><table><tr><td>Clinical alerts overridden</td><td class="n">{{ overrides }}</td></tr><tr><td>Unit prices changed at the till</td><td class="n">{{ price_changes }}</td></tr><tr><td>Voided invoices</td><td class="n">{{ voids.n }}</td></tr></table><p class="hint">Review overrides and price changes in the audit log. Unusual counts for one cashier are worth a conversation.</p></section></div>
+<section class="panel"><h3>Sales by hour of day</h3><div class="barchart hours">{% for h,n,t in hourly %}<div class="bar-col" title="{{ h }}:00 — {{ n }} invoices, {{ t|m }}"><div class="bar" style="height:{{ (t/peak*100)|round|int }}%"></div><small>{{ h }}</small></div>{% endfor %}</div></section>
+{% if days|length>1 %}<section class="panel"><h3>Sales by day</h3><table>{% for r in days %}<tr><td>{{ r.d }}</td><td class="n">{{ r.n }} inv</td><td style="width:55%"><div class="hbar"><span style="width:{{ ((r.t or 0)/peak_day*100)|round|int }}%"></span></div></td><td class="n">{{ (r.t or 0)|m }}</td></tr>{% endfor %}</table></section>{% endif %}
+<div class="clinical-grid">
+<section class="panel"><h3>Top 10 items (net of returns)</h3><table><tr><th>Item</th><th class="n">Qty</th><th class="n">Revenue</th>{% if show_profit %}<th class="n">Profit</th>{% endif %}</tr>{% for r in top_items %}<tr><td>{{ r.name }}</td><td class="n">{{ '%g'|format(r.q or 0) }}</td><td class="n">{{ (r.rev or 0)|m }}</td>{% if show_profit %}<td class="n">{{ ((r.rev or 0)-(r.cost or 0))|m }}</td>{% endif %}</tr>{% else %}<tr><td colspan="4" class="hint">No sales in this period.</td></tr>{% endfor %}</table></section>
+<section class="panel"><h3>By cashier</h3><table><tr><th>Cashier</th><th class="n">Invoices</th><th class="n">Sales</th><th class="n">Discount</th></tr>{% for r in staff %}<tr><td>{{ r.username or '—' }}</td><td class="n">{{ r.n }}</td><td class="n">{{ (r.t or 0)|m }}</td><td class="n">{{ (r.d or 0)|m }}</td></tr>{% endfor %}</table></section></div>
+{% endblock %}

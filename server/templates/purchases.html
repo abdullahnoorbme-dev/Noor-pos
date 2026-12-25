@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}<h2>Purchases</h2>
+<form class="row card" method="get"><div><label>From</label><input type="date" name="from" value="{{ frm }}"></div><div><label>To</label><input type="date" name="to" value="{{ to }}"></div><button>Show</button>
+{% if has('purchase.create') %}<a class="btn alt" href="/purchases/new">+ New purchase</a>{% endif %}</form>
+<table><tr><th>No.</th><th>Date</th><th>Supplier</th><th>Supplier inv.</th><th class="n">Total</th><th class="n">Paid</th></tr>
+{% for r in rows %}<tr><td><a href="/purchase/{{ r.id }}">{{ r.pur_no }}</a></td><td>{{ r.date }}</td><td>{{ r.pname }}</td><td>{{ r.supplier_inv }}</td><td class="n">{{ r.total|m }}</td><td class="n">{{ r.paid|m }}</td></tr>{% endfor %}</table>{% endblock %}

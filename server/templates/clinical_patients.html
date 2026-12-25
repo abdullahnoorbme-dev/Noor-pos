@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Patient Registry · NOOR POS{% endblock %}
+{% block body %}
+<div class="clinical-hero">
+  <div class="clinical-hero-copy"><div class="clinical-eyebrow">NOOR POS · CLINICAL CARE</div><h1>Patient Registry</h1><p>Clinical patients are registered here, separately from sales customers. Phone, address and personal details are kept with the clinical record.</p></div>
+  <div class="clinical-hero-actions"><a class="clinical-hero-button" href="/clinical/patients/new">＋ Register new patient</a><a class="clinical-hero-button" href="/clinical">Clinical Centre</a></div>
+</div>
+<section class="panel clinical-section-card">
+  <form method="get" class="inline-actions" style="gap:10px;flex-wrap:wrap">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search name, phone, CNIC or patient no…" style="min-width:260px">
+    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="all" value="1" {{ 'checked' if show_all }} onchange="this.form.submit()"> Also show sales customers</label>
+    <button class="btn">Search</button>
+  </form>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th>Patient no.</th><th>Name</th><th>Phone</th><th>Address / city</th><th>Gender / age</th><th>Allergies</th><th>Medicines</th><th></th></tr>
+    {% for r in rows %}<tr>
+      <td>{{ r.patient_code or '—' }}{% if r.kind!='patient' %}<br><small class="hint">sales customer</small>{% endif %}</td>
+      <td><a href="/clinical?patient={{ r.id }}"><b>{{ r.name }}</b></a>{% if r.cnic %}<br><small>{{ r.cnic }}</small>{% endif %}</td>
+      <td>{% if r.phone %}<a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% else %}—{% endif %}</td>
+      <td>{{ r.address or '—' }}{% if r.city %}<br><small>{{ r.city }}</small>{% endif %}</td>
+      <td>{{ (r.gender or '—')|title }}{% if r.age is not none %} · {{ '%g'|format(r.age) }} y{% endif %}</td>
+      <td>{% if r.allergies %}<span class="status cancelled">{{ r.allergies }}</span>{% else %}—{% endif %}</td>
+      <td>{{ r.meds or '—' }}</td>
+      <td class="inline-actions"><a class="btn small" href="/clinical?patient={{ r.id }}">Open</a> <a class="btn small secondary" href="/clinical/patients/{{ r.id }}/edit">Edit</a></td>
+    </tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="hint">No patients found. <a href="/clinical/patients/new">Register the first patient</a>.</p>{% endif %}
+</section>
+{% endblock %}

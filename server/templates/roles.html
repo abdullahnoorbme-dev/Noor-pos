@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}<h2>Roles &amp; permissions</h2><p class="hint">Admin always has every permission. Tick what each other role may do.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><table><tr><th>Permission</th><th>Admin</th>{% for r in roles %}<th>{{ r }}</th>{% endfor %}</tr>
+{% for k,label in PERMS.items() %}<tr><td>{{ label }}</td><td>&#10003;</td>{% for r in roles %}<td><input type="checkbox" name="{{ r }}|{{ k }}" {{ 'checked' if (r,k) in granted }}></td>{% endfor %}</tr>{% endfor %}</table>
+<p><button>Save permissions</button></p></form>{% endblock %}
