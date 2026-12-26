@@ -263,21 +263,37 @@ public class MainActivity extends Activity {
                 );
                 String latest = release.optString("tag_name", "").replaceFirst("^[vV]", "");
                 String current = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-                String releaseUrl = release.optString("html_url", "");
-                if (latest.isEmpty() || releaseUrl.isEmpty()) throw new IOException("Release metadata is incomplete.");
+                org.json.JSONArray assets = release.optJSONArray("assets");
+                String apkUrl = "";
+                if (assets != null) for (int i = 0; i < assets.length(); i++) {
+                    org.json.JSONObject asset = assets.optJSONObject(i);
+                    if (asset != null && "NOOR_POS_Android.apk".equalsIgnoreCase(asset.optString("name"))) {
+                        apkUrl = asset.optString("browser_download_url", "");
+                        break;
+                    }
+                }
+                if (latest.isEmpty() || apkUrl.isEmpty()) throw new IOException("Latest release does not contain the Android APK.");
+                final String downloadUrl = apkUrl;
                 boolean newer = compareVersions(latest, current) > 0;
                 runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
                     .setTitle(newer ? "NOOR POS update available" : "NOOR POS is up to date")
                     .setMessage(newer
                         ? "Installed version: " + current + "\\nLatest version: " + latest
-                            + "\\n\\nOpen the official release page to download the APK. Android will ask you to confirm installation. Back up your POS data first."
+                            + "\\n\\nDownload the APK to Downloads. Android will ask you to confirm installation from the download notification. Back up your POS data first."
                         : "Installed version " + current + " is the latest published release.")
-                    .setPositiveButton(newer ? "Open release page" : "OK", (dialog, which) -> {
+                    .setPositiveButton(newer ? "Download update" : "OK", (dialog, which) -> {
                         if (newer) {
                             try {
-                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)));
+                                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(downloadUrl));
+                                request.setMimeType("application/vnd.android.package-archive");
+                                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "NOOR_POS_Android.apk");
+                                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                                if (manager == null) throw new IOException("Android download service unavailable.");
+                                manager.enqueue(request);
+                                showMessage("APK download started. Open the completed download notification to install; Android will ask you to approve it.");
                             } catch (Exception error) {
-                                showMessage("Could not open GitHub Releases.");
+                                showMessage("Could not download update: " + error.getMessage());
                             }
                         }
                     })
