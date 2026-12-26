@@ -198,7 +198,7 @@ async function openApp() {
     height: 850,
     minWidth: 900,
     minHeight: 650,
-    autoHideMenuBar: true,
+    autoHideMenuBar: false,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
