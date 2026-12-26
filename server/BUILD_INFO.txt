@@ -1,4 +1,4 @@
-NOOR POS — COMPLETE WINDOWS SETUP
+NOOR POS 1.01 — WINTER EDITION | COMPLETE WINDOWS SETUP
 Build date: 13 December 2026
 Package type: Fresh-install application setup plus manual
 Runtime: Flask + SQLite; Python 3.10+ required
@@ -17,3 +17,5 @@ Purchase Scanner automatic suggestion update: 16 December 2026. Added catalogue-
 
 
 Upgrade hardening update: 16 December 2026. The /backup download route now uses the verified Windows-safe SQLite backup routine. Purchase Scanner now processes up to 100 PDF pages and exposes unmatched OCR candidate lines as editable manual-review rows; OCR suggestions remain untrusted and require confirmation before posting. See UPGRADE_VALIDATION.txt.
+
+Winter Edition 1.01: Added a cool ice-blue, snow-white and navy screen theme in server/static/winter.css. Existing receipt print styling and POS workflows are preserved by applying the winter palette to screen media only.
