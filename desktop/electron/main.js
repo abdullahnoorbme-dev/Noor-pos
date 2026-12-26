@@ -103,6 +103,37 @@ function startServer() {
   });
 }
 
+
+async function checkForUpdates() {
+  try {
+    const response = await fetch("https://api.github.com/repos/abdullahnoorbme-dev/Noor-pos/releases/latest", {
+      headers: { "Accept": "application/vnd.github+json", "User-Agent": "NOOR-POS-Updater" },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!response.ok) return;
+    const release = await response.json();
+    const latest = String(release.tag_name || "").replace(/^v/i, "");
+    const current = app.getVersion();
+    const parse = value => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
+    const a = parse(current), b = parse(latest);
+    let newer = false;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((b[i] || 0) > (a[i] || 0)) { newer = true; break; }
+      if ((b[i] || 0) < (a[i] || 0)) break;
+    }
+    if (!newer || !release.html_url) return;
+    const choice = await dialog.showMessageBox({
+      type: "info", title: "NOOR POS update available",
+      message: "NOOR POS " + latest + " is available. You are using " + current + ".",
+      detail: "Back up your database before installing. Open the official GitHub release page, close NOOR POS, then run the Windows installer.",
+      buttons: ["Open download page", "Later"], defaultId: 0, cancelId: 1
+    });
+    if (choice.response === 0) await require("electron").shell.openExternal(release.html_url);
+  } catch (error) {
+    // Offline use must not be interrupted by a failed update check.
+  }
+}
+
 async function openApp() {
   const window = new BrowserWindow({
     width: 1280,
@@ -125,6 +156,7 @@ app.whenReady().then(async () => {
   try {
     startServer();
     await openApp();
+    setTimeout(checkForUpdates, 2500);
   } catch (error) {
     if (!app.isQuitting) {
       dialog.showErrorBox("NOOR POS startup error", error.message);
