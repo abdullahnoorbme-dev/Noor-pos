@@ -1722,6 +1722,18 @@ def settings():
                 X("INSERT OR REPLACE INTO settings VALUES('backup_retention',?)", str(retention))
             audit("settings changed")
         flash("Settings saved.", "ok")
+        # Internal workspace tabs submit forms with X-Requested-With. Return the
+        # Settings content directly for these AJAX-style posts instead of a redirect,
+        # so the tab loader always receives a page containing .main-content.
+        if request.headers.get("X-Requested-With") == "NoorPOS-InternalTab":
+            backup_folder, backup_interval, backup_retention = _backup_options()
+            backup_files = [os.path.join(backup_folder, n) for n in os.listdir(backup_folder)
+                            if n.startswith("noor-") and n.endswith(".db") and os.path.isfile(os.path.join(backup_folder, n))] if os.path.isdir(backup_folder) else []
+            latest_backup = max(backup_files, key=os.path.getmtime) if backup_files else None
+            return render_template("settings.html", keys=list(DEFAULT_SETTINGS), backup_folder=backup_folder,
+                                   backup_interval=backup_interval, backup_retention=backup_retention,
+                                   latest_backup=os.path.basename(latest_backup) if latest_backup else "No backup created yet",
+                                   latest_backup_time=dt.datetime.fromtimestamp(os.path.getmtime(latest_backup)).strftime("%Y-%m-%d %H:%M:%S") if latest_backup else "")
         return redirect(url_for("settings"))
     backup_folder, backup_interval, backup_retention = _backup_options()
     backup_files = [os.path.join(backup_folder, n) for n in os.listdir(backup_folder)
