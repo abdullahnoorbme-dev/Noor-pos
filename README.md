@@ -25,3 +25,7 @@ platform-dependent and not included in the Android build.
 ## Building
 
 The Windows installer is built by `.github/workflows/build-windows-app.yml`; the Android APK is built by `.github/workflows/build-android.yml`. Both can be started manually from the repository's **Actions** tab.
+
+## Updates
+
+NOOR POS includes GitHub Releases update checks on Windows and Android. See [UPDATER_GUIDE.md](UPDATER_GUIDE.md) for how update checks work, how to publish releases, and Android APK signing requirements.
