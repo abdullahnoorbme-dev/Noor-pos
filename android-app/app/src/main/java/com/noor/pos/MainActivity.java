@@ -78,6 +78,12 @@ public class MainActivity extends Activity {
         toolbar.addView(connections, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)
         ));
+        Button updates = new Button(this);
+        updates.setText("Updates");
+        updates.setOnClickListener(v -> checkForUpdates());
+        toolbar.addView(updates, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)
+        ));
         root.addView(toolbar);
 
         FrameLayout content = new FrameLayout(this);
@@ -223,6 +229,83 @@ public class MainActivity extends Activity {
                 });
             }
         }, "noor-pos-startup").start();
+    }
+
+
+    private void checkForUpdates() {
+        showMessage("Checking the official NOOR POS GitHub Releases for updates...");
+        new Thread(() -> {
+            java.net.HttpURLConnection connection = null;
+            try {
+                java.net.URL url = new java.net.URL(
+                    "https://api.github.com/repos/abdullahnoorbme-dev/Noor-pos/releases/latest"
+                );
+                connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(7000);
+                connection.setReadTimeout(7000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                connection.setRequestProperty("User-Agent", "NOOR-POS-Android-Updater");
+                if (connection.getResponseCode() != 200) {
+                    runOnUiThread(() -> showMessage(
+                        "No published stable release was found yet. Check GitHub Releases later."
+                    ));
+                    return;
+                }
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                try (InputStream input = connection.getInputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                }
+                org.json.JSONObject release = new org.json.JSONObject(
+                    bytes.toString(java.nio.charset.StandardCharsets.UTF_8.name())
+                );
+                String latest = release.optString("tag_name", "").replaceFirst("^[vV]", "");
+                String current = BuildConfig.VERSION_NAME;
+                String releaseUrl = release.optString("html_url", "");
+                if (latest.isEmpty() || releaseUrl.isEmpty()) throw new IOException("Release metadata is incomplete.");
+                boolean newer = compareVersions(latest, current) > 0;
+                runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
+                    .setTitle(newer ? "NOOR POS update available" : "NOOR POS is up to date")
+                    .setMessage(newer
+                        ? "Installed version: " + current + "\\nLatest version: " + latest
+                            + "\\n\\nOpen the official release page to download the APK. Android will ask you to confirm installation. Back up your POS data first."
+                        : "Installed version " + current + " is the latest published release.")
+                    .setPositiveButton(newer ? "Open release page" : "OK", (dialog, which) -> {
+                        if (newer) {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl)));
+                            } catch (Exception error) {
+                                showMessage("Could not open GitHub Releases.");
+                            }
+                        }
+                    })
+                    .setNegativeButton(newer ? "Later" : "Close", null)
+                    .show());
+            } catch (Exception error) {
+                runOnUiThread(() -> showMessage(
+                    "Could not check updates. Check your internet connection and try again."
+                ));
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "noor-pos-update-check").start();
+    }
+
+    private int compareVersions(String left, String right) {
+        String[] a = left.split("[.-]");
+        String[] b = right.split("[.-]");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length ? parseVersionPart(a[i]) : 0;
+            int y = i < b.length ? parseVersionPart(b[i]) : 0;
+            if (x != y) return Integer.compare(x, y);
+        }
+        return 0;
+    }
+
+    private int parseVersionPart(String value) {
+        try { return Integer.parseInt(value); } catch (NumberFormatException ignored) { return 0; }
     }
 
     private void showConnectionMenu(View anchor) {
