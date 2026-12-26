@@ -136,14 +136,8 @@ async function downloadAndInstallUpdate(release) {
     signal: AbortSignal.timeout(120000)
   });
   if (!response.ok || !response.body) throw new Error("Could not download the installer (HTTP " + response.status + ").");
-  const file = fs.createWriteStream(tempInstaller);
-  await new Promise((resolve, reject) => {
-    response.body.pipeTo(new WritableStream({
-      write(chunk) { return new Promise((res, rej) => file.write(Buffer.from(chunk), err => err ? rej(err) : res())); },
-      close() { file.end(); file.once("finish", resolve); },
-      abort(error) { file.destroy(error); reject(error); }
-    })).catch(reject);
-  });
+  const installerBytes = Buffer.from(await response.arrayBuffer());
+  fs.writeFileSync(tempInstaller, installerBytes);
   if (asset.digest && asset.digest.startsWith("sha256:")) {
     const actual = require("node:crypto").createHash("sha256").update(fs.readFileSync(tempInstaller)).digest("hex");
     if (actual.toLowerCase() !== asset.digest.slice(7).toLowerCase()) {
