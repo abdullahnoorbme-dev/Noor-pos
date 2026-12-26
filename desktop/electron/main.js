@@ -113,7 +113,12 @@ async function getLatestRelease() {
   return response.json();
 }
 
-function publicVersionForDisplay(internalVersion) {\n  const match = String(internalVersion).match(/^2\\.0\\.(\\d+)$/);\n  return match ? "1." + String(Number(match[1])).padStart(2, "0") : String(internalVersion);\n}\n\nfunction releaseVersionForComparison(tag) {
+function publicVersionForDisplay(internalVersion) {
+  const match = String(internalVersion).match(/^2\.0\.(\d+)$/);
+  return match ? "1." + String(Number(match[1])).padStart(2, "0") : String(internalVersion);
+}
+
+function releaseVersionForComparison(tag) {
   // Public release labels 1.01, 1.02 ... map to internal app versions 2.0.1, 2.0.2 ...
   const match = String(tag).match(/^1\.(\d{2})$/);
   return match ? "2.0." + Number(match[1]) : String(tag);
@@ -178,7 +183,11 @@ async function checkForUpdates(manual = false) {
         detail: "Download and verify the official Windows installer, then install it after closing Noor POS.",
         buttons: ["Download update", "Later"], defaultId: 0, cancelId: 1
       });
-      if (choice.response === 0) {\n        await downloadAndInstallUpdate(release);\n        return { status: "installing", latest, current };\n      }\n      return { status: "later", latest, current };
+      if (choice.response === 0) {
+        await downloadAndInstallUpdate(release);
+        return { status: "installing", latest, current };
+      }
+      return { status: "later", latest, current };
     } else if (manual) {
       await dialog.showMessageBox({ type: "info", title: "NOOR POS is up to date", message: "Installed version " + current + " is the latest published release." });
     }
@@ -188,8 +197,7 @@ async function checkForUpdates(manual = false) {
 }
 
 ipcMain.handle("noor:check-for-updates", async () => {
-  await checkForUpdates(true);
-  return { ok: true };
+  return await checkForUpdates(true);
 });
 
 function installAppMenu() {
