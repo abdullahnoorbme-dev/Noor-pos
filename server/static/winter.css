@@ -1,0 +1,56 @@
+/* NOOR POS Winter theme v1.01 — cool ice blue, snow white and deep navy.
+   Theme-only overrides; keeps existing layout, workflows and print receipts intact. */
+@media screen {
+:root{--winter-ink:#102f4b;--winter-navy:#153d60;--winter-blue:#2476ad;--winter-ice:#e7f4fc;--winter-snow:#f5faff;--winter-line:#d0e1ee;--winter-text:#263d52}
+body{background:linear-gradient(180deg,#eaf5fc 0%,#f6faff 42%,#edf5fb 100%);color:var(--winter-text)}
+a{color:#176da8}
+.app-head{background:linear-gradient(105deg,#102f4b,#1c527a 70%,#2d719c);border-bottom:3px solid #b9def2;box-shadow:0 3px 14px #102f4b20}
+.brand-mark{background:linear-gradient(145deg,#fff,#cde9f9);color:#17466a;border:1px solid #b9def2;border-radius:10px;box-shadow:inset 0 1px 0 #fff}
+.brand b{font-family:"Segoe UI",Arial,sans-serif;letter-spacing:1px}
+.brand small{color:#d3eafa}
+.head-right a{color:#e7f5ff}
+.user-chip{background:#ffffff18;border-color:#ffffff35}
+.ribbon-tabs{background:#f7fbff;border-color:var(--winter-line)}
+.ribbon-tab{color:#46637c}
+.ribbon-tab.active,.ribbon-tab:hover{color:#153d60;background:#e2f2fc;border-bottom-color:#4b9bd0}
+.ribbon{background:#f4f9fd;border-color:var(--winter-line)}
+.ribbon-group{border-color:#d6e5ef}
+.ribbon-group>small{color:#7892a8}
+.ribbon-action{color:#3e5d76;border-radius:8px}
+.action-icon{color:#287db0}
+.ribbon-action:hover,.ribbon-action.current{background:#e5f4fc;border-color:#c0e0f2}
+.ribbon-action.primary{background:linear-gradient(135deg,#1b5c8a,#2b83b8);border-color:#2676a8;color:#fff}
+.ribbon-action.primary .action-icon{color:#e7f6ff}
+.page-heading h1{color:#173e5f;font-family:"Segoe UI",Arial,sans-serif}
+.eyebrow{color:#6d8ca7}
+.metric-card,.kpi,.dash-panel,.card,.clinical-select,.clinical-grid>.panel,.clinical-records+.panel,.main-content>.panel{border-color:#d6e5ef;box-shadow:0 4px 16px #1d52750b}
+.metric-card{border-top-color:#64a9d5}
+.metric-card.month{border-top-color:#63b6b2}.metric-card.cash{border-top-color:#829fd0}.metric-card.stock{border-top-color:#a8c8df}
+.metric-card strong{color:#1b4769}
+.main-content table th{background:#e9f4fb;color:#244f70}
+.main-content table tbody tr:hover td{background:#f0f9fe}
+.panel-heading h2,.clinical-grid h3,.main-content>.panel h3{color:#244f70}
+.quick-icon.blue{background:#e1f2fc;color:#2876a8}
+.quick-icon.slate{background:#eaf2f8;color:#5b7891}
+input,select,textarea{border-color:#b9d1e2;border-radius:6px}
+input:focus,select:focus,textarea:focus{border-color:#4c9bd0;box-shadow:0 0 0 3px #4c9bd01b;outline:none}
+.btn,button{background:linear-gradient(135deg,#1b5c8a,#2b83b8);border-radius:6px}
+.btn.alt,button.alt{background:#e5f1f8;color:#244f70;border:1px solid #c9dfed}
+.noor-sale-page{background:#f3f9fd;border-color:#c7ddeb}
+.noor-sale-titlebar{border-color:#c9dfed}
+.noor-sale-titlebar h1{color:#17466a}
+.noor-invoice-total{background:#e4f3fc;border-color:#c1dfee}
+.noor-invoice-total strong{color:#174f79}
+.noor-sale-meta,.noor-sale-main{border-color:#c9dfed}
+.noor-item-entry{background:#edf6fc;border-color:#d2e5f1}
+.noor-entry-heading b{color:#244f70}
+.noor-cart thead th{background:#e4f1f9;color:#355b78}
+.noor-cart tbody tr:nth-child(even){background:#f7fbfe}
+.noor-cart tbody tr:hover{background:#eaf6fd}
+.noor-result:hover{background:#e9f6fd;border-color:#9fcce5}
+.clinical-patient-title{background:#e5f3fb;border-color:#c4dfef}
+.clinical-select,.clinical-grid>.panel,.clinical-records+.panel{border-color:#d1e3ef}
+.clinical-warning{background:#fff8e8}
+:focus-visible{outline:3px solid #68b5e0;outline-offset:2px}
+}
+@media(max-width:760px){.app-head{background:linear-gradient(105deg,#102f4b,#1c527a)}.ribbon{background:#f3f9fd}}
