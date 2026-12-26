@@ -178,7 +178,7 @@ async function checkForUpdates(manual = false) {
         detail: "Download and verify the official Windows installer, then install it after closing Noor POS.",
         buttons: ["Download update", "Later"], defaultId: 0, cancelId: 1
       });
-      if (choice.response === 0) await downloadAndInstallUpdate(release);
+      if (choice.response === 0) {\n        await downloadAndInstallUpdate(release);\n        return { status: "installing", latest, current };\n      }\n      return { status: "later", latest, current };
     } else if (manual) {
       await dialog.showMessageBox({ type: "info", title: "NOOR POS is up to date", message: "Installed version " + current + " is the latest published release." });
     }
