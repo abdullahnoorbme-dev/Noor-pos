@@ -309,7 +309,17 @@ public class MainActivity extends Activity {
         }, "noor-pos-update-check").start();
     }
 
+    private String releaseVersionForComparison(String tag) {
+        // Public tags 1.01, 1.02 ... correspond to internal 2.0.1, 2.0.2 ...
+        if (tag.matches("1\\.\\d{2}")) {
+            try { return "2.0." + Integer.parseInt(tag.substring(2)); }
+            catch (NumberFormatException ignored) { return tag; }
+        }
+        return tag;
+    }
+
     private int compareVersions(String left, String right) {
+        left = releaseVersionForComparison(left);
         String[] a = left.split("[.-]");
         String[] b = right.split("[.-]");
         for (int i = 0; i < Math.max(a.length, b.length); i++) {
