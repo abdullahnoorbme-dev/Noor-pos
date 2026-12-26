@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, Menu } = require("electron");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
@@ -104,34 +104,98 @@ function startServer() {
 }
 
 
-async function checkForUpdates() {
+async function getLatestRelease() {
+  const response = await fetch("https://api.github.com/repos/abdullahnoorbme-dev/Noor-pos/releases/latest", {
+    headers: { "Accept": "application/vnd.github+json", "User-Agent": "NOOR-POS-Updater" },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) throw new Error("GitHub update service returned HTTP " + response.status);
+  return response.json();
+}
+
+function isNewerVersion(latest, current) {
+  const parse = value => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
+  const a = parse(current), b = parse(latest);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((b[i] || 0) > (a[i] || 0)) return true;
+    if ((b[i] || 0) < (a[i] || 0)) return false;
+  }
+  return false;
+}
+
+async function downloadAndInstallUpdate(release) {
+  const asset = (release.assets || []).find(item =>
+    /^NOOR_POS_Windows_Setup\.exe$/i.test(item.name)
+  );
+  if (!asset || !asset.browser_download_url) {
+    throw new Error("The latest release does not contain NOOR_POS_Windows_Setup.exe.");
+  }
+  const tempInstaller = path.join(app.getPath("temp"), "NOOR_POS_Update_Setup.exe");
+  const response = await fetch(asset.browser_download_url, {
+    headers: { "User-Agent": "NOOR-POS-Updater" },
+    signal: AbortSignal.timeout(120000)
+  });
+  if (!response.ok || !response.body) throw new Error("Could not download the installer (HTTP " + response.status + ").");
+  const file = fs.createWriteStream(tempInstaller);
+  await new Promise((resolve, reject) => {
+    response.body.pipeTo(new WritableStream({
+      write(chunk) { return new Promise((res, rej) => file.write(Buffer.from(chunk), err => err ? rej(err) : res())); },
+      close() { file.end(); file.once("finish", resolve); },
+      abort(error) { file.destroy(error); reject(error); }
+    })).catch(reject);
+  });
+  if (asset.digest && asset.digest.startsWith("sha256:")) {
+    const actual = require("node:crypto").createHash("sha256").update(fs.readFileSync(tempInstaller)).digest("hex");
+    if (actual.toLowerCase() !== asset.digest.slice(7).toLowerCase()) {
+      fs.rmSync(tempInstaller, { force: true });
+      throw new Error("Installer integrity check failed. The downloaded file was deleted.");
+    }
+  }
+  const choice = await dialog.showMessageBox({
+    type: "info", title: "NOOR POS update downloaded",
+    message: "The verified installer for version " + release.tag_name + " is ready.",
+    detail: "NOOR POS will close and the installer will apply the update. Your pharmacy database is stored separately from the application files.",
+    buttons: ["Install and close NOOR POS", "Cancel"], defaultId: 0, cancelId: 1
+  });
+  if (choice.response !== 0) return;
+  const installer = spawn(tempInstaller, ["/S"], { detached: true, stdio: "ignore", windowsHide: false });
+  installer.unref();
+  app.isQuitting = true;
+  app.quit();
+}
+
+async function checkForUpdates(manual = false) {
   try {
-    const response = await fetch("https://api.github.com/repos/abdullahnoorbme-dev/Noor-pos/releases/latest", {
-      headers: { "Accept": "application/vnd.github+json", "User-Agent": "NOOR-POS-Updater" },
-      signal: AbortSignal.timeout(7000)
-    });
-    if (!response.ok) return;
-    const release = await response.json();
+    if (manual) dialog.showMessageBox({ type: "info", title: "NOOR POS updater", message: "Checking for the latest release..." });
+    const release = await getLatestRelease();
     const latest = String(release.tag_name || "").replace(/^v/i, "");
     const current = app.getVersion();
-    const parse = value => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
-    const a = parse(current), b = parse(latest);
-    let newer = false;
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      if ((b[i] || 0) > (a[i] || 0)) { newer = true; break; }
-      if ((b[i] || 0) < (a[i] || 0)) break;
+    if (!latest) throw new Error("The release version is missing.");
+    if (isNewerVersion(latest, current)) {
+      const choice = await dialog.showMessageBox({
+        type: "info", title: "NOOR POS update available",
+        message: "NOOR POS " + latest + " is available. You are using " + current + ".",
+        detail: "Download and verify the official Windows installer, then install it after closing Noor POS.",
+        buttons: ["Download update", "Later"], defaultId: 0, cancelId: 1
+      });
+      if (choice.response === 0) await downloadAndInstallUpdate(release);
+    } else if (manual) {
+      await dialog.showMessageBox({ type: "info", title: "NOOR POS is up to date", message: "Installed version " + current + " is the latest published release." });
     }
-    if (!newer || !release.html_url) return;
-    const choice = await dialog.showMessageBox({
-      type: "info", title: "NOOR POS update available",
-      message: "NOOR POS " + latest + " is available. You are using " + current + ".",
-      detail: "Back up your database before installing. Open the official GitHub release page, close NOOR POS, then run the Windows installer.",
-      buttons: ["Open download page", "Later"], defaultId: 0, cancelId: 1
-    });
-    if (choice.response === 0) await require("electron").shell.openExternal(release.html_url);
   } catch (error) {
-    // Offline use must not be interrupted by a failed update check.
+    if (manual) await dialog.showMessageBox({ type: "error", title: "Update failed", message: error.message });
   }
+}
+
+function installAppMenu() {
+  const menu = Menu.buildFromTemplate([
+    { label: "NOOR POS", submenu: [
+      { label: "Update Now", click: () => checkForUpdates(true) },
+      { type: "separator" },
+      { label: "Exit", click: () => app.quit() }
+    ] }
+  ]);
+  Menu.setApplicationMenu(menu);
 }
 
 async function openApp() {
