@@ -1,0 +1,95 @@
+name: Build and publish NOOR POS release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install server requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r server/requirements.txt pyinstaller
+      - name: Bundle server
+        run: pyinstaller --noconfirm --clean --distpath desktop/build packaging/noor_server.spec
+      - name: Smoke test server
+        run: python packaging/smoke_test_server.py desktop/build/noor_server/noor_server.exe
+      - name: Include Tesseract OCR
+        run: |
+          choco install tesseract --yes --no-progress
+          Copy-Item (Join-Path $env:ProgramFiles "Tesseract-OCR") desktop/build/noor_server/tesseract -Recurse
+        shell: pwsh
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run dist:windows
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - run: gradle -p android-app assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+      - name: Rename packages
+        run: |
+          mv release-assets/*.exe release-assets/NOOR_POS_Windows_Setup.exe
+          mv release-assets/app-debug.apk release-assets/NOOR_POS_Android.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: NOOR POS ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*
