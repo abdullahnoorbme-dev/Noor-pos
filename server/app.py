@@ -598,7 +598,7 @@ def inject():
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
     cfg = {r["key"]: r["value"] for r in Q("SELECT key,value FROM settings")}
-    return dict(has=has, user=g.get("user"), csrf=session["csrf"], cfg=cfg, PERMS=PERMS, today=today())
+    return dict(has=has, user=g.get("user"), csrf=session["csrf"], cfg=cfg, PERMS=PERMS, today=today(), software_version=os.environ.get("NOOR_VERSION", "Development"))
 
 
 @app.after_request
