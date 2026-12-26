@@ -113,7 +113,7 @@ async function getLatestRelease() {
   return response.json();
 }
 
-function releaseVersionForComparison(tag) {
+function publicVersionForDisplay(internalVersion) {\n  const match = String(internalVersion).match(/^2\\.0\\.(\\d+)$/);\n  return match ? "1." + String(Number(match[1])).padStart(2, "0") : String(internalVersion);\n}\n\nfunction releaseVersionForComparison(tag) {
   // Public release labels 1.01, 1.02 ... map to internal app versions 2.0.1, 2.0.2 ...
   const match = String(tag).match(/^1\.(\d{2})$/);
   return match ? "2.0." + Number(match[1]) : String(tag);
