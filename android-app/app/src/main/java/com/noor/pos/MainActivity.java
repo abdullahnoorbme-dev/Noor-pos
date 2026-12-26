@@ -202,8 +202,12 @@ public class MainActivity extends Activity {
         });
 
         String remote = getPreferences(MODE_PRIVATE).getString(REMOTE_URL, "");
-        if (!remote.isEmpty()) webView.loadUrl(remote);
-        startLocalServer();
+        if (!remote.isEmpty()) {
+            // Remote mode uses the Windows server; don't also start an unused phone server.
+            webView.loadUrl(remote);
+        } else {
+            startLocalServer();
+        }
     }
 
     private void startLocalServer() {
@@ -278,8 +282,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
                     .setTitle(newer ? "NOOR POS update available" : "NOOR POS is up to date")
                     .setMessage(newer
-                        ? "Installed version: " + current + "\\nLatest version: " + latest
-                            + "\\n\\nDownload the APK to Downloads. Android will ask you to confirm installation from the download notification. Back up your POS data first."
+                        ? "Installed version: " + publicVersionForDisplay(current) + "\nLatest version: " + latest
+                            + "\n\nDownload the APK to Downloads. Android will ask you to confirm installation from the download notification. Back up your POS data first."
                         : "Installed version " + current + " is the latest published release.")
                     .setPositiveButton(newer ? "Download update" : "OK", (dialog, which) -> {
                         if (newer) {
@@ -318,6 +322,18 @@ public class MainActivity extends Activity {
         return tag;
     }
 
+    private String publicVersionForDisplay(String internalVersion) {
+        if (internalVersion != null && internalVersion.matches("2\\.0\\.\\d+")) {
+            try {
+                int patch = Integer.parseInt(internalVersion.substring(internalVersion.lastIndexOf('.') + 1));
+                return String.format(java.util.Locale.US, "1.%02d", patch);
+            } catch (NumberFormatException ignored) {
+                return internalVersion;
+            }
+        }
+        return internalVersion == null ? "Unknown" : internalVersion;
+    }
+
     private int compareVersions(String left, String right) {
         left = releaseVersionForComparison(left);
         String[] a = left.split("[.-]");
@@ -343,7 +359,7 @@ public class MainActivity extends Activity {
             String label = item.getTitle().toString();
             if (label.startsWith("Use this phone")) {
                 getPreferences(MODE_PRIVATE).edit().remove(REMOTE_URL).apply();
-                loadSelectedServer();
+                startLocalServer();
                 return true;
             }
             if (label.equals("Connect to Windows PC")) {
