@@ -3,7 +3,7 @@
 <meta name="csrf" content="{{ csrf }}"><title>{% block title %}Noor POS{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='winter.css') }}"><script src="{{ url_for('static', filename='itempicker.js') }}" defer></script><script src="{{ url_for('static', filename='ux.js') }}" defer></script><link rel="stylesheet" href="{{ url_for('static', filename='app-tabs.css') }}"><script src="{{ url_for('static', filename='app-tabs.js') }}" defer></script></head><body>
 {% if user %}
-<header class="app-head noprint"><div class="brand"><span class="brand-mark">N</span><span><b>NOOR POS</b><small>{{ cfg.shop_name }} · Winter Edition 1.01</small></span></div><div class="head-right"><span class="user-chip">{{ user.username }} · {{ user.role }}</span><a href="/password">Change password</a><a class="logout" href="/logout">Log out</a></div></header>
+<header class="app-head noprint"><div class="brand"><span class="brand-mark">N</span><span><b>NOOR POS</b><small>{{ cfg.shop_name }} · NOOR POS {{ software_version }}</small></span></div><div class="head-right"><span class="user-chip">{{ user.username }} · {{ user.role }}</span><a href="/password">Change password</a><a class="logout" href="/logout">Log out</a></div></header>
 <nav class="ribbon-tabs noprint" aria-label="Main sections">
 <a class="ribbon-tab active" href="/">Home</a>
 <a class="ribbon-tab" href="/pos">Transaction</a>
