@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu } = require("electron");
+const { app, BrowserWindow, dialog, Menu, ipcMain } = require("electron");
 const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
@@ -187,6 +187,11 @@ async function checkForUpdates(manual = false) {
   }
 }
 
+ipcMain.handle("noor:check-for-updates", async () => {
+  await checkForUpdates(true);
+  return { ok: true };
+});
+
 function installAppMenu() {
   const menu = Menu.buildFromTemplate([
     { label: "NOOR POS", submenu: [
@@ -208,6 +213,7 @@ async function openApp() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      preload: path.join(__dirname, "preload.js"),
       sandbox: true
     }
   });
