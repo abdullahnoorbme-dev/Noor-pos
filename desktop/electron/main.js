@@ -113,9 +113,15 @@ async function getLatestRelease() {
   return response.json();
 }
 
+function releaseVersionForComparison(tag) {
+  // Public release labels 1.01, 1.02 ... map to internal app versions 2.0.1, 2.0.2 ...
+  const match = String(tag).match(/^1\.(\d{2})$/);
+  return match ? "2.0." + Number(match[1]) : String(tag);
+}
+
 function isNewerVersion(latest, current) {
   const parse = value => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
-  const a = parse(current), b = parse(latest);
+  const a = parse(current), b = parse(releaseVersionForComparison(latest));
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if ((b[i] || 0) > (a[i] || 0)) return true;
     if ((b[i] || 0) < (a[i] || 0)) return false;
@@ -145,13 +151,9 @@ async function downloadAndInstallUpdate(release) {
       throw new Error("Installer integrity check failed. The downloaded file was deleted.");
     }
   }
-  const choice = await dialog.showMessageBox({
-    type: "info", title: "NOOR POS update downloaded",
-    message: "The verified installer for version " + release.tag_name + " is ready.",
-    detail: "NOOR POS will close and the installer will apply the update. Your pharmacy database is stored separately from the application files.",
-    buttons: ["Install and close NOOR POS", "Cancel"], defaultId: 0, cancelId: 1
-  });
-  if (choice.response !== 0) return;
+  // Startup update checks are automatic: after a successful SHA-256 check, install
+  // immediately. The app data/database lives outside the installer directory.
+  // Manual checks retain the same safe download-and-verify path.
   const installer = spawn(tempInstaller, ["/S"], { detached: true, stdio: "ignore", windowsHide: false });
   installer.unref();
   app.isQuitting = true;
@@ -166,6 +168,10 @@ async function checkForUpdates(manual = false) {
     const current = app.getVersion();
     if (!latest) throw new Error("The release version is missing.");
     if (isNewerVersion(latest, current)) {
+      if (!manual) {
+        await downloadAndInstallUpdate(release);
+        return;
+      }
       const choice = await dialog.showMessageBox({
         type: "info", title: "NOOR POS update available",
         message: "NOOR POS " + latest + " is available. You are using " + current + ".",
