@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
                     bytes.toString(java.nio.charset.StandardCharsets.UTF_8.name())
                 );
                 String latest = release.optString("tag_name", "").replaceFirst("^[vV]", "");
-                String current = BuildConfig.VERSION_NAME;
+                String current = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                 String releaseUrl = release.optString("html_url", "");
                 if (latest.isEmpty() || releaseUrl.isEmpty()) throw new IOException("Release metadata is incomplete.");
                 boolean newer = compareVersions(latest, current) > 0;
