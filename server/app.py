@@ -603,9 +603,9 @@ def inject():
 
 @app.after_request
 def headers(resp):
-    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
     resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+    resp.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'self'"
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -616,6 +616,15 @@ def api_error(e):
         return jsonify(error=str(e)), 400
     flash(str(e), "err")
     return redirect(request.referrer or url_for("dashboard"))
+
+
+@app.errorhandler(ValueError)
+def bad_number(e):
+    # A letter typed into a number box must not crash the screen.
+    if "invalid literal" not in str(e) and "could not convert" not in str(e):
+        raise e
+    app.logger.warning("Invalid number on %s: %s", request.path, e)
+    return api_error(ApiError("Please enter a valid number."))
 
 
 @app.errorhandler(403)
