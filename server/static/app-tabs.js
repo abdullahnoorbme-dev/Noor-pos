@@ -1,70 +1,117 @@
+/* Internal work tabs. Every extra tab is its own same-origin frame, so page scripts,
+   typed values and an unsaved sale stay intact while switching between tabs. */
 (() => {
 "use strict";
 const bar=document.getElementById("noor-tabbar");
 const addBtn=document.getElementById("noor-tab-new");
+const panels=document.getElementById("noor-tab-panels");
 const main=document.querySelector(".main-content");
-if(!bar||!addBtn||!main)return;
-document.body.classList.add("noor-true-tabs");
+
+// Highlight the current section in the top menu.
+document.querySelectorAll(".ribbon-tab").forEach(a=>{
+  const p=a.getAttribute("href");
+  const on=p==="/"?location.pathname==="/":!p.includes("#")&&(location.pathname===p||location.pathname.startsWith(p+"/"));
+  a.classList.toggle("active",on);
+});
+
+// Inside a tab frame: show only the page content.
+if(window.self!==window.top){
+  document.body.classList.add("noor-embedded");
+  document.querySelectorAll('a[href="/logout"]').forEach(a=>a.target="_top");
+  return;
+}
+// No tabs on the login and first-run screens: their forms must load normally.
+if(!bar||!addBtn||!panels||!main||!document.querySelector(".ribbon")){
+  document.getElementById("noor-tab-workspace")?.remove();
+  return;
+}
+
 const MAX=12;let tabs=[],active=null,serial=0;
-const initial={url:location.href,title:document.title,html:main.innerHTML,scroll:0};
-function tabTitle(url,txt){if(txt&&txt.trim())return txt.trim().replace(/\s+/g," ").slice(0,26);try{return decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop()||"Home").replace(/[-_]/g," ").slice(0,26)}catch(e){return "Page"}}
-function makeTab(url,title,html=null){
- if(tabs.length>=MAX){alert("Maximum 12 internal tabs. Close a tab first.");return null}
- const id="nt"+(++serial),t={id,url,title:title||tabTitle(url),html,scroll:0,dirty:false};
- tabs.push(t);const b=document.createElement("button");b.type="button";b.className="noor-tab";b.dataset.tab=id;
- const label=document.createElement("span");label.className="noor-tab-name";label.textContent=t.title;
- const close=document.createElement("span");close.className="noor-tab-close";close.textContent="×";close.title="Close tab";
- b.append(label,close);label.onclick=()=>switchTab(id);b.onclick=()=>switchTab(id);
- close.onclick=e=>{e.stopPropagation();closeTab(id)};
- bar.insertBefore(b,addBtn);return t;
+
+const clean=s=>(s||"").replace(/\s*[·|-]\s*Noor POS\s*$/i,"").replace(/\s+/g," ").trim().slice(0,26)||"Page";
+
+function makeTab(title,el){
+  if(tabs.length>=MAX){alert("Maximum 12 internal tabs. Close a tab first.");return null}
+  const t={id:"nt"+(++serial),el};
+  const b=document.createElement("button");b.type="button";b.className="noor-tab";
+  const label=document.createElement("span");label.className="noor-tab-name";label.textContent=title;
+  const close=document.createElement("span");close.className="noor-tab-close";close.textContent="×";close.title="Close tab";
+  b.append(label,close);b.onclick=()=>switchTab(t);
+  close.onclick=e=>{e.stopPropagation();closeTab(t)};
+  t.button=b;t.label=label;tabs.push(t);bar.insertBefore(b,addBtn);
+  return t;
 }
-function saveActive(){if(!active)return;active.html=main.innerHTML;active.scroll=main.scrollTop;active.url=location.href;active.title=document.title}
-function activateUI(t){active=t;bar.querySelectorAll(".noor-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t.id));main.innerHTML=t.html||'<div class="flash">Loading page…</div>';main.scrollTop=t.scroll||0;history.replaceState({noorTab:t.id},'',t.url);document.title=t.title+" · Noor POS";runScripts(main);bindContent()}
-function switchTab(id){if(active)saveActive();let t=tabs.find(x=>x.id===id);if(t)activateUI(t)}
-function closeTab(id){let i=tabs.findIndex(x=>x.id===id);if(i<0)return;let was=tabs[i]===active;tabs.splice(i,1);bar.querySelector('[data-tab="'+id+'"]')?.remove();if(was){if(tabs.length)switchTab(tabs[Math.max(0,i-1)].id);else{let t=makeTab(location.origin+"/","Home",initial.html);activateUI(t)}}}
-async function loadIntoTab(t,url,method="GET",body=null){
- try{const res=await fetch(url,{method,body,credentials:"same-origin",redirect:"follow",headers:{"X-Requested-With":"NoorPOS-InternalTab"}});const text=await res.text();
- const doc=new DOMParser().parseFromString(text,"text/html");const next=doc.querySelector(".main-content");
- if(!next){if(active===t)main.innerHTML='<div class="flash error">This route returned a page without the Noor POS content area, so it cannot be shown in an internal tab.</div>';return}
- t.url=res.url;t.title=tabTitle(res.url,doc.title.replace(/\s*[·|-]\s*Noor POS\s*$/,""));t.html=next.innerHTML;t.scroll=0;
- const b=bar.querySelector('[data-tab="'+t.id+'"] .noor-tab-name');if(b)b.textContent=t.title;
- if(active===t){activateUI(t)}else{t.html=next.innerHTML}
- }catch(err){main.innerHTML='<div class="flash error">Could not load this page. Check Noor POS server connection and try again.</div>';console.error(err)}
+function makeFrame(){
+  const f=document.createElement("iframe");
+  f.className="noor-tab-frame";f.name="noor-frame-"+(serial+1);f.hidden=true;
+  return f;
 }
-function openInternal(url,title){const t=makeTab(url,title);if(t){switchTab(t.id);loadIntoTab(t,url)}}
-function bindContent(){
- // Bind forms in the current tab only. Link navigation is handled by ONE global
- // delegated listener below; installing it on every page load caused stale handlers.
- main.querySelectorAll("form").forEach(f=>{
-  if(f.dataset.noorBound)return;f.dataset.noorBound="1";
-  f.addEventListener("submit",e=>{
-   if(e.defaultPrevented)return;
-   const submit=e.submitter;const method=(submit&&submit.formMethod||f.method||"GET").toUpperCase();
-   const action=(submit&&submit.formAction)||f.action||location.href;const u=new URL(action,location.href);
-   if(u.origin!==location.origin||f.target==="_blank")return;
-   e.preventDefault();if(!active)return;saveActive();
-   let body;if(method==="GET"){const fd=new FormData(f);fd.forEach((v,k)=>{if(typeof v==="string")u.searchParams.set(k,v)});loadIntoTab(active,u.href)}
-   else{body=new FormData(f);if(submit&&submit.name)body.append(submit.name,submit.value);loadIntoTab(active,u.href,method,body)}
+function watch(t){
+  t.el.addEventListener("load",()=>{
+    try{
+      const w=t.el.contentWindow;
+      if(w.location.href==="about:blank")return;
+      if(w.location.pathname==="/login"){window.location.href=w.location.href;return} // session ended
+      t.label.textContent=clean(w.document.title);t.url=w.location.href;
+    }catch(_){}
   });
- });
 }
-function runScripts(container){container.querySelectorAll("script").forEach(old=>{const s=document.createElement("script");for(const a of old.attributes)s.setAttribute(a.name,a.value);s.textContent=old.textContent;old.replaceWith(s)})}
-// Single global delegated handler: catches ribbon, toolbar, and dynamically-added links.
-// Each normal same-origin section link gets a fresh internal tab; current tab stays put.
+function switchTab(t){
+  active=t;
+  tabs.forEach(x=>{x.el.hidden=x!==t;x.button.classList.toggle("active",x===t)});
+}
+function hasUnsaved(t){
+  try{
+    const w=t.el===main?window:t.el.contentWindow;
+    return !!w.document.querySelector("#cart tbody tr");
+  }catch(_){return false}
+}
+function closeTab(t){
+  if(hasUnsaved(t)&&!confirm("This tab has an unsaved invoice. Close it anyway?"))return;
+  const i=tabs.indexOf(t);if(i<0)return;
+  tabs.splice(i,1);t.button.remove();
+  if(t.el===main){main.innerHTML="";main.hidden=true}else t.el.remove();
+  if(active!==t)return;
+  if(tabs.length)switchTab(tabs[Math.max(0,i-1)]);else openTab("/","Home");
+}
+function openTab(url,title){
+  const f=makeFrame();const t=makeTab(clean(title),f);
+  if(!t)return null;
+  t.url=new URL(url,location.href).href;
+  watch(t);panels.appendChild(f);f.src=t.url;switchTab(t);
+  return t;
+}
+
+const first=makeTab(location.pathname==="/"?"Home":clean(document.title),main);
+first.url=location.href;switchTab(first);
+
+// Menu links, and links on the first page, open in a tab (an already open page is reused).
 document.addEventListener("click",e=>{
- const a=e.target.closest && e.target.closest("a[href]");
- if(!a||a.target==="_blank"||a.hasAttribute("download"))return;
- if(a.closest("#noor-tab-workspace")||a.getAttribute("href").startsWith("#"))return;
- if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
- let u;try{u=new URL(a.href,location.href)}catch(_){return}
- if(u.origin!==location.origin||/\/logout(?:\?|$)/i.test(u.pathname))return;
- if(!active)return;
- e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
- saveActive();
- const label=(a.innerText||a.getAttribute("aria-label")||"").trim();
- openInternal(u.href,label||tabTitle(u.href));
-},true);
-addBtn.addEventListener("click",()=>openInternal(location.origin+"/","Home"));
-const first=makeTab(initial.url,"Home",initial.html);activateUI(first);
-window.addEventListener("popstate",()=>{if(active)loadIntoTab(active,location.href)});
+  const a=e.target.closest&&e.target.closest("a[href]");
+  if(!a||e.defaultPrevented||a.target==="_blank"||a.hasAttribute("download"))return;
+  if(a.getAttribute("href").startsWith("#"))return;
+  if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const u=new URL(a.href,location.href);
+  if(u.origin!==location.origin)return;
+  if(/^\/(backup$|manual\/editable)|\/(export|download)$/.test(u.pathname)||u.searchParams.get("format")==="csv")return; // file downloads
+  if(u.pathname==="/logout"){
+    if(tabs.some(hasUnsaved)&&!confirm("There is an unsaved invoice. Log out anyway?"))e.preventDefault();
+    return;
+  }
+  e.preventDefault();
+  const open=tabs.find(t=>t.url===u.href);
+  if(open)switchTab(open);else openTab(u.href,a.innerText);
+});
+addBtn.addEventListener("click",()=>openTab("/","Home"));
+
+// A form submitted on the first page loads inside that tab, so other tabs stay open.
+document.addEventListener("submit",e=>{
+  const f=e.target;
+  if(e.defaultPrevented||!main.contains(f)||f.target)return;
+  const frame=makeFrame();frame.hidden=false;
+  first.el=frame;watch(first);panels.appendChild(frame);
+  f.target=frame.name;
+  // Hide, but keep, the old content until the browser has sent the form.
+  main.hidden=true;
+});
 })();
