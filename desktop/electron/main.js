@@ -125,8 +125,12 @@ function releaseVersionForComparison(tag) {
 }
 
 function isNewerVersion(latest, current) {
-  const parse = value => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
-  const a = parse(current), b = parse(releaseVersionForComparison(latest));
+  // Compare both values in the same internal version scheme.
+  // Public release 1.04 maps to app version 2.0.4; do not compare 1.09 to 2.0.4 directly.
+  const normalizedLatest = releaseVersionForComparison(latest);
+  const normalizedCurrent = releaseVersionForComparison(current);
+  const parse = value => String(value).split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
+  const a = parse(normalizedCurrent), b = parse(normalizedLatest);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if ((b[i] || 0) > (a[i] || 0)) return true;
     if ((b[i] || 0) < (a[i] || 0)) return false;
