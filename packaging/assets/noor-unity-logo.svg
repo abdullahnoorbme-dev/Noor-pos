@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#063b32"/><stop offset="1" stop-color="#087a58"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#c89536"/></linearGradient>
+ <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9f4e7"/></linearGradient>
+</defs>
+<rect x="35" y="35" width="954" height="954" rx="235" fill="url(#bg)" stroke="url(#gold)" stroke-width="26"/>
+<path d="M512 126 C342 126 205 263 205 433 L205 670 Q205 805 512 900 Q819 805 819 670 L819 433 C819 263 682 126 512 126Z" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="15"/>
+<!-- Crescent -->
+<circle cx="512" cy="276" r="112" fill="url(#gold)"/>
+<circle cx="559" cy="244" r="102" fill="url(#bg)"/>
+<path d="M616 158 L634 199 L679 205 L646 236 L654 281 L616 259 L578 281 L586 236 L553 205 L598 199Z" fill="#fff0bd"/>
+<!-- unity circle of people -->
+<circle cx="512" cy="526" r="190" fill="none" stroke="url(#gold)" stroke-width="18" stroke-dasharray="14 20"/>
+<g fill="url(#white)">
+ <circle cx="512" cy="389" r="47"/><path d="M424 495 Q428 432 512 432 Q596 432 600 495 L600 538 L424 538Z"/>
+ <circle cx="390" cy="501" r="42"/><path d="M307 602 Q311 547 390 547 Q469 547 473 602 L473 638 L307 638Z"/>
+ <circle cx="634" cy="501" r="42"/><path d="M551 602 Q555 547 634 547 Q713 547 717 602 L717 638 L551 638Z"/>
+</g>
+<!-- central medical cross -->
+<path d="M477 492 H547 V562 H617 V632 H547 V702 H477 V632 H407 V562 H477Z" fill="url(#gold)" stroke="#064537" stroke-width="12" stroke-linejoin="round"/>
+<!-- joining hands / unity ribbon -->
+<path d="M270 720 Q382 792 512 752 Q642 792 754 720" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linecap="round"/>
+<text x="512" y="855" font-family="Arial,sans-serif" font-size="65" font-weight="700" text-anchor="middle" fill="#fff">NOOR</text>
+</svg>
