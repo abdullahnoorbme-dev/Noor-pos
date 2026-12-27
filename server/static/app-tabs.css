@@ -7,7 +7,6 @@
 .noor-tab-hint{font-size:11px;color:#61776d;padding:5px 10px;border-top:1px solid #edf2ef}
 @media(max-width:700px){.noor-tab-workspace{margin:7px}.noor-tab-panels{height:calc(100vh - 210px);min-height:350px}.noor-tab{min-width:75px;padding:8px}.noor-tab-hint{display:none}}
 @media print{.noor-tab-workspace{display:none}}
-\nbody.noor-tab-host > .main-content{display:none}\nbody.noor-tabs-fixed .noor-tab-panels{display:none!important}
 body.noor-tabs-fixed .noor-tab-workspace{margin:10px 14px 8px}
 body.noor-tabs-fixed .noor-tab-hint{font-size:11px}
 body.noor-tabs-fixed .main-content{display:block!important}
@@ -17,3 +16,8 @@ body.noor-true-tabs .noor-tab-hint{font-size:11px}
 body.noor-true-tabs .noor-tabbar{overflow-x:auto}
 body.noor-true-tabs .noor-tab.active{background:#fff;color:#0d3b34;font-weight:700}
 body.noor-true-tabs .main-content{display:block!important}
+
+/* Tab frames */
+.noor-tab-frame{display:block;width:100%;height:calc(100vh - 90px);min-height:520px;border:0;background:transparent}
+.noor-tab-frame[hidden],.main-content[hidden]{display:none!important}
+body.noor-embedded .app-head,body.noor-embedded .ribbon-tabs,body.noor-embedded .ribbon,body.noor-embedded .noor-tab-workspace{display:none!important}
