@@ -161,10 +161,9 @@ async function downloadAndInstallUpdate(release) {
       throw new Error("Installer integrity check failed. The downloaded file was deleted.");
     }
   }
-  // Startup update checks are automatic: after a successful SHA-256 check, install
-  // immediately. The app data/database lives outside the installer directory.
-  // Manual checks retain the same safe download-and-verify path.
-  const installer = spawn(tempInstaller, ["/S"], { detached: true, stdio: "ignore", windowsHide: false });
+  // Launch the normal visible installer only after the user has explicitly chosen
+  // to update. Never use NSIS silent mode for a startup-triggered update.
+  const installer = spawn(tempInstaller, [], { detached: true, stdio: "ignore", windowsHide: false });
   installer.unref();
   app.isQuitting = true;
   app.quit();
@@ -178,14 +177,12 @@ async function checkForUpdates(manual = false) {
     const current = app.getVersion();
     if (!latest) throw new Error("The release version is missing.");
     if (isNewerVersion(latest, current)) {
-      if (!manual) {
-        await downloadAndInstallUpdate(release);
-        return;
-      }
+      // Startup checks and manual checks must both require user consent before
+      // downloading/running an installer or requesting Windows administrator access.
       const choice = await dialog.showMessageBox({
         type: "info", title: "NOOR POS update available",
         message: "NOOR POS " + latest + " is available. You are using " + publicVersionForDisplay(current) + ".",
-        detail: "Download and verify the official Windows installer, then install it after closing Noor POS.",
+        detail: "Download and verify the official Windows installer. It will open visibly so you can review and confirm installation. Noor POS will close only after you choose to update.",
         buttons: ["Download update", "Later"], defaultId: 0, cancelId: 1
       });
       if (choice.response === 0) {
@@ -239,7 +236,9 @@ app.whenReady().then(async () => {
   try {
     startServer();
     await openApp();
-    setTimeout(checkForUpdates, 2500);
+    // Check shortly after startup, but never install automatically. The update
+    // dialog offers Update Now or Later and leaves the app/data untouched on Later.
+    setTimeout(() => checkForUpdates(false), 2500);
   } catch (error) {
     if (!app.isQuitting) {
       dialog.showErrorBox("NOOR POS startup error", error.message);
