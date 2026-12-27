@@ -115,14 +115,19 @@ async function getLatestRelease() {
 }
 
 function publicVersionForDisplay(internalVersion) {
-  const match = String(internalVersion).match(/^2\.0\.(\d+)$/);
-  return match ? "1." + String(Number(match[1])).padStart(2, "0") : String(internalVersion);
+  const value = String(internalVersion);
+  const legacy = value.match(/^2\.0\.(\d+)$/);
+  if (legacy) return "1." + String(Number(legacy[1])).padStart(2, "0");
+  if (value === "2.1.0") return "2.01";
+  return value;
 }
 
 function releaseVersionForComparison(tag) {
-  // Public release labels 1.01, 1.02 ... map to internal app versions 2.0.1, 2.0.2 ...
-  const match = String(tag).match(/^1\.(\d{2})$/);
-  return match ? "2.0." + Number(match[1]) : String(tag);
+  // Legacy public 1.xx labels map to 2.0.x. Current release 2.01 maps to internal 2.1.0.
+  const value = String(tag);
+  if (value === "2.01") return "2.1.0";
+  const legacy = value.match(/^1\.(\d{2})$/);
+  return legacy ? "2.0." + Number(legacy[1]) : value;
 }
 
 function isNewerVersion(latest, current) {
@@ -171,7 +176,7 @@ async function downloadAndInstallUpdate(release) {
 
 async function checkForUpdates(manual = false) {
   try {
-    if (manual) dialog.showMessageBox({ type: "info", title: "NOOR POS updater", message: "Checking for the latest release..." });
+    if (manual) await dialog.showMessageBox({ type: "info", title: "NOOR POS updater", message: "Checking for the latest release..." });
     const release = await getLatestRelease();
     const latest = String(release.tag_name || "").replace(/^v/i, "");
     const current = app.getVersion();
