@@ -3,6 +3,12 @@ plugins {
     id "com.chaquo.python"
 }
 
+chaquopy {
+    defaultConfig {
+        buildPython("python3.12")
+    }
+}
+
 android {
     namespace "com.noor.pos"
     compileSdk 35
