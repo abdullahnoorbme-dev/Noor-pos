@@ -57,7 +57,7 @@
     <small>Checks selected sale items against the installed reference library, patient medication history and approved pharmacy rules. No alert does not prove a combination is safe; pharmacist review is required.</small>
   </section>
 
-  <section class="noor-sale-bottom">
+  <section class="noor-customer-activity" id="customerActivity" style="border:1px solid #c8cdd4;border-radius:5px;padding:12px;margin:12px 0;background:var(--card-bg,#fff)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>Customer Interactions / Account History</b><div id="customerActivityStatus" class="hint">Select a saved customer to review previous invoices, returns, and account ledger.</div></div><a id="customerLedgerLink" class="btn secondary" href="#" aria-disabled="true">Open Customer Ledger</a></div></section>\n  <section class="noor-sale-bottom">
     <div class="noor-action-area">
       <div class="noor-action-buttons">
         <button id="done" class="noor-save">💾 Save / Print</button>{% if has('pos.hold') %}<button id="holdSaleButton" class="noor-new" type="button">Ⅱ Hold Sale</button>{% endif %}<button id="clr" class="noor-new">＋ New Voucher</button>
