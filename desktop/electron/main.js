@@ -65,7 +65,8 @@ function startServer() {
     NOOR_DATA: dataDir,
     NOOR_INSTANCE_TOKEN: instanceToken,
     NOOR_HOST: "0.0.0.0",
-    NOOR_PORT: port
+    NOOR_PORT: port,
+    NOOR_VERSION: publicVersionForDisplay(app.getVersion())
   };
   const tesseract = path.join(tesseractDir, "tesseract.exe");
   if (fs.existsSync(tesseract)) {
@@ -183,7 +184,7 @@ async function checkForUpdates(manual = false) {
       }
       const choice = await dialog.showMessageBox({
         type: "info", title: "NOOR POS update available",
-        message: "NOOR POS " + latest + " is available. You are using " + current + ".",
+        message: "NOOR POS " + latest + " is available. You are using " + publicVersionForDisplay(current) + ".",
         detail: "Download and verify the official Windows installer, then install it after closing Noor POS.",
         buttons: ["Download update", "Later"], defaultId: 0, cancelId: 1
       });
@@ -193,7 +194,7 @@ async function checkForUpdates(manual = false) {
       }
       return { status: "later", latest, current };
     } else if (manual) {
-      await dialog.showMessageBox({ type: "info", title: "NOOR POS is up to date", message: "Installed version " + current + " is the latest published release." });
+      await dialog.showMessageBox({ type: "info", title: "NOOR POS is up to date", message: "Installed version " + publicVersionForDisplay(current) + " is the latest published release." });
     }
   } catch (error) {
     if (manual) await dialog.showMessageBox({ type: "error", title: "Update failed", message: error.message });
