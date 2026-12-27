@@ -1,0 +1,157 @@
+name: Build and publish NOOR POS installers
+
+on:
+  push:
+    tags:
+      - "V*"
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to build and attach installers to (for example V2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
+
+jobs:
+  windows:
+    name: Build Windows setup
+    runs-on: windows-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install server build requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r server/requirements.txt pyinstaller
+
+      - name: Bundle server
+        run: pyinstaller --noconfirm --clean --distpath desktop/build packaging/noor_server.spec
+
+      - name: Smoke test bundled server
+        run: python packaging/smoke_test_server.py desktop/build/noor_server/noor_server.exe
+
+      - name: Bundle Tesseract OCR
+        shell: pwsh
+        run: |
+          choco install tesseract --yes --no-progress
+          $tesseract = Join-Path $env:ProgramFiles "Tesseract-OCR"
+          if (!(Test-Path (Join-Path $tesseract "tesseract.exe"))) {
+            throw "Tesseract installation was not found."
+          }
+          Copy-Item $tesseract desktop/build/noor_server/tesseract -Recurse
+
+      - name: Install Electron dependencies
+        run: npm ci
+        working-directory: desktop
+
+      - name: Build Windows installer
+        run: npm run dist:windows
+        working-directory: desktop
+
+      - name: Stage Windows installer with stable release filename
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem desktop/dist/*.exe | Select-Object -First 1
+          if (!$installer) { throw "Windows installer output not found." }
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item $installer.FullName release-assets/NOOR_POS_Windows_Setup.exe
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-pos-windows
+          path: release-assets/NOOR_POS_Windows_Setup.exe
+          if-no-files-found: error
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK platform
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android APK
+        run: gradle -p android-app assembleDebug
+
+      - name: Stage APK with stable release filename
+        run: |
+          mkdir -p release-assets
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk release-assets/NOOR_POS_Android.apk
+
+      - name: Upload Android package
+        uses: actions/upload-artifact@v4
+        with:
+          name: noor-pos-android
+          path: release-assets/NOOR_POS_Android.apk
+          if-no-files-found: error
+
+  publish:
+    name: Attach installers to GitHub Release
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: noor-pos-windows
+          path: release-assets
+
+      - name: Download Android package
+        uses: actions/download-artifact@v4
+        with:
+          name: noor-pos-android
+          path: release-assets
+
+      - name: Publish package assets to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: |
+            release-assets/NOOR_POS_Windows_Setup.exe
+            release-assets/NOOR_POS_Android.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: false
