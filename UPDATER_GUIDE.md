@@ -2,7 +2,7 @@
 
 ## Windows
 
-The desktop app includes a **NOOR POS > Update Now** menu item. It checks the latest GitHub Release, downloads the Windows installer, verifies its SHA-256 digest when GitHub supplies one, asks for confirmation, then launches the installer silently and exits so the app can be replaced. The installer must be attached to the release as `NOOR_POS_Windows_Setup.exe`. App data is kept in Electron's user-data directory, separate from install files. Keep regular backups.
+The desktop app includes a **NOOR POS > Update Now** menu item and checks for updates shortly after startup. Both startup and manual checks show an **Update Now / Later** prompt; no installer is downloaded or launched unless the user chooses Update Now. The downloaded Windows installer is SHA-256 verified when GitHub supplies a digest, then launched visibly (not in silent mode) so the user can review it and approve the Windows administrator prompt if required. Noor POS exits only after the user chooses to install. Choosing Later leaves the current installation and data untouched. The installer must be attached to the release as `NOOR_POS_Windows_Setup.exe`. App data is kept in Electron's user-data directory, separate from install files. Keep regular backups.
 
 ## Android
 
