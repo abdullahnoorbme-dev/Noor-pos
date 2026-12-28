@@ -818,11 +818,14 @@ def item_form(iid=None):
         barcode = f.get("barcode", "").strip() or None
         if barcode and Q1("SELECT 1 FROM items WHERE barcode=? AND id<>?", barcode, iid or 0):
             raise ApiError("Another item already uses that barcode.")
+        cost_value, price_value = num(f.get("cost")), num(f.get("price"))
+        if cost_value < 0 or price_value < 0:
+            raise ApiError("Item cost and selling price cannot be negative.")
         vals = (name, barcode, f.get("generic", "").strip(), f.get("manufacturer", "").strip(),
                 f.get("category", "").strip(), f.get("item_group", "").strip(), f.get("season", "").strip(),
                 f.get("unit", "pcs").strip() or "pcs",
                 max(1.0, num(f.get("pack_size"), 1)),
-                num(f.get("cost")), num(f.get("price")), int(num(f.get("reorder"))),
+                cost_value, price_value, int(num(f.get("reorder"))),
                 1 if f.get("controlled") else 0, 1 if f.get("rx") else 0)
         with tx():
             if item:
@@ -1677,6 +1680,11 @@ def settings():
                             raise ApiError("WhatsApp message templates must be 5,000 characters or fewer.")
                         if not value:
                             raise ApiError("WhatsApp message templates cannot be empty.")
+                    if k == "tax_pct":
+                        tax_value = num(value, -1)
+                        if tax_value < 0 or tax_value > 100:
+                            raise ApiError("Tax (%) must be between 0 and 100.")
+                        value = "%g" % tax_value
                     if k == "whatsapp_share_mode" and value not in ("text", "image"):
                         raise ApiError("Choose Text only or Bill picture for WhatsApp sharing.")
                     if k in ("print_style_sale", "print_style_purchase") and value not in ("Thermal", "Medium", "A4"):
