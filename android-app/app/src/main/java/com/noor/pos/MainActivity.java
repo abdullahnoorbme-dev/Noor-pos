@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.Intent;
-import android.content.res.AssetManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -31,33 +30,25 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
-import com.chaquo.python.PyException;
-import com.chaquo.python.Python;
-import com.chaquo.python.android.AndroidPlatform;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.NetworkInterface;
-import java.util.Enumeration;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 41;
-    private static final String APP_URL = "http://127.0.0.1:5001";
     private static final String REMOTE_URL = "remote_url";
 
     private WebView webView;
     private ProgressBar loading;
     private TextView status;
     private ValueCallback<Uri[]> fileChooserCallback;
-    private String phoneLanIp;
     private boolean pageFailed;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        phoneLanIp = getWifiIpv4();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -203,38 +194,18 @@ public class MainActivity extends Activity {
 
         String remote = getPreferences(MODE_PRIVATE).getString(REMOTE_URL, "");
         if (!remote.isEmpty()) {
-            // Remote mode uses the Windows server; don't also start an unused phone server.
             webView.loadUrl(remote);
         } else {
-            startLocalServer();
+            showConnectScreen();
         }
     }
 
-    private void startLocalServer() {
-        loading.setVisibility(View.VISIBLE);
-        new Thread(() -> {
-            try {
-                copyAssetFolder("noor-pos/server", new File(getFilesDir(), "noor-pos/server"));
-                if (!Python.isStarted()) {
-                    Python.start(new AndroidPlatform(getApplicationContext()));
-                }
-                Python.getInstance().getModule("noor_android_server")
-                    .callAttr("start", getFilesDir().getAbsolutePath(), "0.0.0.0");
-                runOnUiThread(() -> {
-                    loading.setVisibility(View.GONE);
-                    if (getPreferences(MODE_PRIVATE).getString(REMOTE_URL, "").isEmpty()) {
-                        loadSelectedServer();
-                    }
-                });
-            } catch (Exception error) {
-                runOnUiThread(() -> {
-                    loading.setVisibility(View.GONE);
-                    showMessage("The phone's NOOR POS server could not start: " + error.getMessage());
-                });
-            }
-        }, "noor-pos-startup").start();
+    private void showConnectScreen() {
+        loading.setVisibility(View.GONE);
+        status.setText("NOOR POS Android is a client app. It does not start a server on this phone.\\n\\nConnect to the Windows NOOR POS server on the same Wi-Fi, then tap here to enter its address.");
+        status.setVisibility(View.VISIBLE);
+        status.setOnClickListener(v -> promptForWindowsAddress());
     }
-
 
     private void checkForUpdates() {
         showMessage("Checking the official NOOR POS GitHub Releases for updates...");
@@ -352,21 +323,16 @@ public class MainActivity extends Activity {
 
     private void showConnectionMenu(View anchor) {
         android.widget.PopupMenu menu = new android.widget.PopupMenu(this, anchor);
-        menu.getMenu().add("Use this phone (offline)");
         menu.getMenu().add("Connect to Windows PC");
-        menu.getMenu().add("Show this phone's LAN address");
+        menu.getMenu().add("Clear saved PC connection");
         menu.setOnMenuItemClickListener(item -> {
             String label = item.getTitle().toString();
-            if (label.startsWith("Use this phone")) {
-                getPreferences(MODE_PRIVATE).edit().remove(REMOTE_URL).apply();
-                startLocalServer();
-                return true;
-            }
             if (label.equals("Connect to Windows PC")) {
                 promptForWindowsAddress();
                 return true;
             }
-            showPhoneLanAddress();
+            getPreferences(MODE_PRIVATE).edit().remove(REMOTE_URL).apply();
+            showConnectScreen();
             return true;
         });
         menu.show();
@@ -416,41 +382,8 @@ public class MainActivity extends Activity {
 
     private void loadSelectedServer() {
         String remote = getPreferences(MODE_PRIVATE).getString(REMOTE_URL, "");
-        webView.loadUrl(remote.isEmpty() ? APP_URL : remote);
-    }
-
-    private void showPhoneLanAddress() {
-        phoneLanIp = getWifiIpv4();
-        String message = phoneLanIp.isEmpty()
-            ? "No Wi-Fi IPv4 address is available. Connect this phone to Wi-Fi and try again."
-            : "On a computer connected to this phone's Wi-Fi, open:\n\nhttp://" + phoneLanIp + ":5001\n\nSign in with the phone's NOOR POS account. Phone and Windows databases remain separate.";
-        new AlertDialog.Builder(this)
-            .setTitle("This phone's NOOR POS server")
-            .setMessage(message)
-            .setPositiveButton("OK", null)
-            .show();
-    }
-
-    private String getWifiIpv4() {
-        try {
-            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
-            while (interfaces.hasMoreElements()) {
-                NetworkInterface network = interfaces.nextElement();
-                if (!network.isUp() || network.isLoopback()) continue;
-                String name = network.getName().toLowerCase();
-                if (!name.startsWith("wlan") && !name.startsWith("wifi")) continue;
-                Enumeration<java.net.InetAddress> addresses = network.getInetAddresses();
-                while (addresses.hasMoreElements()) {
-                    java.net.InetAddress address = addresses.nextElement();
-                    if (address instanceof java.net.Inet4Address && address.isSiteLocalAddress()) {
-                        return address.getHostAddress();
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-            // Wi-Fi may not be connected yet.
-        }
-        return "";
+        if (remote.isEmpty()) showConnectScreen();
+        else webView.loadUrl(remote);
     }
 
     private boolean handleNavigation(String rawUrl) {
@@ -561,30 +494,6 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private void copyAssetFolder(String assetPath, File destination) throws IOException {
-        AssetManager assets = getAssets();
-        String[] children = assets.list(assetPath);
-        if (children == null || children.length == 0) {
-            File parent = destination.getParentFile();
-            if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                throw new IOException("Could not create NOOR POS application folder.");
-            }
-            try (InputStream input = assets.open(assetPath);
-                 FileOutputStream output = new FileOutputStream(destination)) {
-                byte[] buffer = new byte[16384];
-                int count;
-                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            }
-            return;
-        }
-        if (!destination.exists() && !destination.mkdirs()) {
-            throw new IOException("Could not create NOOR POS application folder.");
-        }
-        for (String child : children) {
-            copyAssetFolder(assetPath + "/" + child, new File(destination, child));
-        }
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -615,15 +524,6 @@ public class MainActivity extends Activity {
         if (fileChooserCallback != null) {
             fileChooserCallback.onReceiveValue(null);
             fileChooserCallback = null;
-        }
-        if (isFinishing() && Python.isStarted()) {
-            new Thread(() -> {
-                try {
-                    Python.getInstance().getModule("noor_android_server").callAttr("stop");
-                } catch (PyException ignored) {
-                    // The runtime may already be shutting down.
-                }
-            }, "noor-pos-shutdown").start();
         }
         if (webView != null) webView.destroy();
         super.onDestroy();
