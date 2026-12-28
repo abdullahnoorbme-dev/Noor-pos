@@ -65,6 +65,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Generate Android launcher icons
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install Pillow
+          python packaging/generate_icons.py android
       - run: gradle -p android-app assembleDebug
       - uses: actions/upload-artifact@v4
         with:
