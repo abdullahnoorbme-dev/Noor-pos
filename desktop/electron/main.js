@@ -64,7 +64,7 @@ function startServer() {
     ...process.env,
     NOOR_DATA: dataDir,
     NOOR_INSTANCE_TOKEN: instanceToken,
-    NOOR_HOST: "0.0.0.0",
+    NOOR_HOST: process.env.NOOR_ALLOW_LAN === "1" ? "0.0.0.0" : "127.0.0.1",
     NOOR_PORT: port,
     NOOR_VERSION: publicVersionForDisplay(app.getVersion())
   };
