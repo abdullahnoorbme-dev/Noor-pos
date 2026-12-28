@@ -1,6 +1,6 @@
 {
   "name": "noor-pos",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -47,7 +47,10 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "electron/assets/icon.ico",
+      "uninstallerIcon": "electron/assets/icon.ico",
+      "installerHeaderIcon": "electron/assets/icon.ico"
     }
   }
 }
