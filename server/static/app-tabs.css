@@ -21,3 +21,6 @@ body.noor-true-tabs .main-content{display:block!important}
 .noor-tab-frame{display:block;width:100%;height:calc(100vh - 90px);min-height:520px;border:0;background:transparent}
 .noor-tab-frame[hidden],.main-content[hidden]{display:none!important}
 body.noor-embedded .app-head,body.noor-embedded .ribbon-tabs,body.noor-embedded .ribbon,body.noor-embedded .noor-tab-workspace{display:none!important}
+
+/* Hide the workspace when no visible embedded page is open (prevents blank box on short screens). */
+.noor-tab-panels:not(:has(iframe:not([hidden]))){display:none}
